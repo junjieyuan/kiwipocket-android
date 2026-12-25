@@ -26,6 +26,8 @@ data class InstanceDetailUiState(
     val liveInfo: ServiceInfo? = null,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
+    /** 缓存接口查询进行中：本地实例已渲染，服务信息字段显示骨架屏。 */
+    val isCachedLoading: Boolean = false,
     /** 实时查询进行中：缓存已展示，实时字段显示骨架屏。 */
     val isLiveLoading: Boolean = false,
     val isActionInProgress: Boolean = false,
@@ -72,7 +74,7 @@ class InstanceDetailViewModel @Inject constructor(
     }
 
     /**
-     * 刷新：先拉缓存接口快速首屏，再后台查实时接口并合并。
+     * 刷新：先读本地实例渲染页面框架，再拉缓存接口快速首屏，最后后台查实时接口并合并。
      * 重复调用会取消上一次未完成的加载。
      */
     fun refresh() {
@@ -88,18 +90,34 @@ class InstanceDetailViewModel @Inject constructor(
                     )
                 }
                 try {
+                    // 本地实例（Room）可立即取得：先渲染页面框架，
+                    // 避免冷启动期间整页等待网络往返的加载指示器
                     val instance = instanceRepository.getInstance(instanceId)
+                    _uiState.update {
+                        it.copy(
+                            instance = instance ?: it.instance,
+                            isLoading = false,
+                            isCachedLoading = true,
+                        )
+                    }
                     val cached = vpsControlRepository.fetchServiceInfo(instanceId, live = false)
                     _uiState.update {
                         it.copy(
-                            instance = instance,
                             cachedInfo = cached,
                             isLoading = false,
+                            isCachedLoading = false,
                             isRefreshing = false,
                         )
                     }
                 } catch (e: KiwiVmException) {
-                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = e.message) }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isCachedLoading = false,
+                            isRefreshing = false,
+                            errorMessage = e.message,
+                        )
+                    }
                     return@launch
                 }
                 // 缓存已展示，后台查实时数据

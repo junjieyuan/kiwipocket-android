@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,8 +48,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,11 +114,12 @@ internal fun InstanceDetail(
                     }
                 },
                 actions = {
-                    // 低频/危险操作（编辑、删除、开关机/重启）统一收入溢出菜单，避免误触
+                    // 低频/危险操作（编辑、删除、重装、开关机/重启）统一收入溢出菜单，避免误触
                     DetailOverflowMenu(
                         isActionInProgress = uiState.isActionInProgress,
                         onEditClick = onEditClick,
                         onDeleteClick = { showDeleteDialog = true },
+                        onReinstallClick = onReinstallClick,
                         onPowerAction = { pendingAction = it },
                     )
                 },
@@ -130,7 +133,8 @@ internal fun InstanceDetail(
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when {
                 uiState.isLoading -> {
-                    CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    // 整页骨架屏取代加载指示器：冷启动/首次进入不再出现转圈
+                    DetailSkeleton(Modifier.fillMaxSize())
                 }
                 uiState.errorMessage != null && uiState.instance == null -> {
                     ErrorState(uiState.errorMessage, Modifier.align(Alignment.Center))
@@ -147,9 +151,9 @@ internal fun InstanceDetail(
                             serviceInfo = uiState.serviceInfo,
                             isActionInProgress = uiState.isActionInProgress,
                             errorMessage = uiState.errorMessage,
-                            isLiveLoading = uiState.isLiveLoading,
+                            // 缓存或实时接口任一加载中时，服务信息字段显示骨架屏
+                            isServiceInfoLoading = uiState.isCachedLoading || uiState.isLiveLoading,
                             liveError = uiState.liveError,
-                            onReinstallClick = onReinstallClick,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -203,10 +207,9 @@ private fun DetailContent(
     veid: String,
     serviceInfo: ServiceInfo?,
     isActionInProgress: Boolean,
-    isLiveLoading: Boolean,
+    isServiceInfoLoading: Boolean,
     liveError: String?,
     errorMessage: String?,
-    onReinstallClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -215,7 +218,7 @@ private fun DetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        StatusSection(serviceInfo = serviceInfo, veid = veid, isLiveLoading = isLiveLoading)
+        StatusSection(serviceInfo = serviceInfo, veid = veid, isServiceInfoLoading = isServiceInfoLoading)
         if (isActionInProgress) {
             Text(
                 text = stringResource(R.string.detail_action_in_progress),
@@ -224,7 +227,7 @@ private fun DetailContent(
             )
         }
         HorizontalDivider()
-        ResourceUsageSection(serviceInfo = serviceInfo, isLiveLoading = isLiveLoading)
+        ResourceUsageSection(serviceInfo = serviceInfo, isServiceInfoLoading = isServiceInfoLoading)
         liveError?.let {
             Text(
                 text = stringResource(R.string.detail_live_error_format, it),
@@ -233,16 +236,6 @@ private fun DetailContent(
             )
         }
         HorizontalDivider()
-        // 危险操作用错误色文字按钮标识（material3 1.4 已移除 OutlinedButtonDefaults）
-        TextButton(
-            onClick = onReinstallClick,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = stringResource(R.string.detail_reinstall),
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
         errorMessage?.let {
             Text(
                 text = it,
@@ -254,14 +247,15 @@ private fun DetailContent(
 }
 
 /**
- * 顶栏右上角溢出菜单：编辑/删除/电源操作均属低频操作，收入菜单避免主界面误触。
- * 电源操作点击后仍走 [PowerActionConfirmDialog] 二次确认，删除走确认对话框。
+ * 顶栏右上角溢出菜单：编辑/删除/重装/电源操作均属低频操作，收入菜单避免主界面误触。
+ * 电源操作点击后仍走 [PowerActionConfirmDialog] 二次确认，删除走确认对话框，重装跳转独立页面。
  */
 @Composable
 private fun DetailOverflowMenu(
     isActionInProgress: Boolean,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    onReinstallClick: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -290,6 +284,20 @@ private fun DetailOverflowMenu(
                 text = {
                     Text(
                         text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
+            )
+            HorizontalDivider()
+            // 重装系统会清空系统盘，属危险操作：错误色标识，点击跳转独立重装页
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onReinstallClick()
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.detail_reinstall),
                         color = MaterialTheme.colorScheme.error,
                     )
                 },
@@ -326,9 +334,13 @@ private fun DetailOverflowMenu(
     }
 }
 
-/** 骨架屏占位：实时字段加载期间的呼吸灰块。 */
+/** 骨架屏占位：呼吸灰块。 */
 @Composable
-private fun SkeletonPlaceholder(modifier: Modifier = Modifier) {
+private fun SkeletonPlaceholder(
+    modifier: Modifier = Modifier,
+    height: Dp = 16.dp,
+    shape: Shape = RoundedCornerShape(4.dp),
+) {
     val transition = rememberInfiniteTransition(label = "skeleton")
     val alpha by transition.animateFloat(
         initialValue = 0.25f,
@@ -338,23 +350,82 @@ private fun SkeletonPlaceholder(modifier: Modifier = Modifier) {
     )
     Box(
         modifier
-            .height(16.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .height(height)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)),
     )
+}
+
+/** 进度条骨架：高度与 [LinearProgressIndicator] 一致，全圆角。 */
+@Composable
+private fun SkeletonProgressBar(modifier: Modifier = Modifier) {
+    SkeletonPlaceholder(
+        modifier = modifier.fillMaxWidth(),
+        height = 4.dp,
+        shape = CircleShape,
+    )
+}
+
+/** 骨架行：左侧为真实标签文本，右侧呼吸灰块占位值。 */
+@Composable
+private fun SkeletonValueRow(label: String, valueWidthFraction: Float, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SkeletonPlaceholder(Modifier.fillMaxWidth(valueWidthFraction))
+    }
+}
+
+/** 整页骨架屏：镜像 [DetailContent] 的真实布局，用于首帧数据就绪前占位。 */
+@Composable
+private fun DetailSkeleton(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SkeletonValueRow(stringResource(R.string.detail_status), 0.2f)
+            SkeletonValueRow(stringResource(R.string.detail_hostname), 0.4f)
+            SkeletonValueRow(stringResource(R.string.detail_ip), 0.45f)
+            SkeletonValueRow(stringResource(R.string.detail_veid), 0.3f)
+        }
+        HorizontalDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.detail_resource_usage),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            SkeletonPlaceholder(Modifier.fillMaxWidth(0.55f))
+            SkeletonProgressBar()
+            SkeletonPlaceholder(Modifier.fillMaxWidth(0.4f))
+            SkeletonProgressBar()
+            SkeletonValueRow(stringResource(R.string.detail_load_average), 0.3f)
+        }
+    }
 }
 
 @Composable
 private fun StatusSection(
     serviceInfo: ServiceInfo?,
     veid: String,
-    isLiveLoading: Boolean,
+    isServiceInfoLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // 缓存接口无运行状态，实时返回前显示骨架屏
+        // 缓存接口无运行状态：数据未到达或实时值未返回前显示骨架屏
         val statusText =
-            if (isLiveLoading && serviceInfo?.status == InstanceStatus.UNKNOWN) {
+            if (isServiceInfoLoading &&
+                (serviceInfo == null || serviceInfo.status == InstanceStatus.UNKNOWN)
+            ) {
                 null
             } else {
                 statusLabel(serviceInfo?.status)
@@ -372,7 +443,7 @@ private fun StatusSection(
 @Composable
 private fun ResourceUsageSection(
     serviceInfo: ServiceInfo?,
-    isLiveLoading: Boolean,
+    isServiceInfoLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,32 +453,46 @@ private fun ResourceUsageSection(
         )
         val used = serviceInfo?.dataUsedBytes
         val quota = serviceInfo?.monthlyDataQuotaBytes
-        Text(
-            text = stringResource(
-                R.string.detail_data_usage_format,
-                Formatting.formatBytes(used),
-                Formatting.formatBytes(quota),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        val ratio = Formatting.usageRatio(used, quota)
-        if (ratio != null) {
-            LinearProgressIndicator(
-                progress = { ratio },
-                modifier = Modifier.fillMaxWidth(),
+        if (used == null && isServiceInfoLoading) {
+            // 流量用量尚未返回：骨架屏占位
+            SkeletonPlaceholder(Modifier.fillMaxWidth(0.55f))
+            SkeletonProgressBar()
+        } else {
+            Text(
+                text = stringResource(
+                    R.string.detail_data_usage_format,
+                    Formatting.formatBytes(used),
+                    Formatting.formatBytes(quota),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            val ratio = Formatting.usageRatio(used, quota)
+            if (ratio != null) {
+                LinearProgressIndicator(
+                    progress = { ratio },
+                    modifier = Modifier.fillMaxWidth(),
+                    // material3 1.4（M3 Expressive）默认会在轨道右端绘制一个与进度
+                    // 同色的「停止指示器」圆点，此处显式禁用，恢复经典进度条外观
+                    drawStopIndicator = {},
+                )
+            }
+        }
+        val resetEpoch = serviceInfo?.dataNextResetEpochSeconds
+        if (resetEpoch == null && isServiceInfoLoading) {
+            SkeletonPlaceholder(Modifier.fillMaxWidth(0.35f))
+        } else {
+            Text(
+                text = stringResource(
+                    R.string.detail_data_reset_format,
+                    Formatting.formatDate(resetEpoch),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            text = stringResource(
-                R.string.detail_data_reset_format,
-                Formatting.formatDate(serviceInfo?.dataNextResetEpochSeconds),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         val memUsed = serviceInfo?.memoryUsedBytes
         val memTotal = serviceInfo?.memoryTotalBytes
-        if (memUsed == null && isLiveLoading) {
+        if (memUsed == null && isServiceInfoLoading) {
             // 内存占用仅实时接口有值，加载期间显示骨架屏
             Text(
                 text = stringResource(R.string.detail_memory_usage_format, "", ""),
@@ -427,13 +512,15 @@ private fun ResourceUsageSection(
                 LinearProgressIndicator(
                     progress = { ratio },
                     modifier = Modifier.fillMaxWidth(),
+                    // 禁用默认「停止指示器」圆点，同上方流量用量进度条
+                    drawStopIndicator = {},
                 )
             }
         }
         val load = serviceInfo?.loadAverage
         if (load != null) {
             InfoRow(stringResource(R.string.detail_load_average), load)
-        } else if (isLiveLoading) {
+        } else if (isServiceInfoLoading) {
             // 负载仅实时接口有值，加载期间显示骨架屏
             InfoRow(stringResource(R.string.detail_load_average), null)
             SkeletonPlaceholder(Modifier.fillMaxWidth(0.3f))
