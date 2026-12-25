@@ -3,4 +3,11 @@ package pro.junjie.kiwipocket
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
-@Serializable data object Main : NavKey
+/** 实例列表（首页）。 */
+@Serializable data object InstanceList : NavKey
+
+/** 实例详情页。 */
+@Serializable data class InstanceDetail(val instanceId: Long) : NavKey
+
+/** 添加实例页。 */
+@Serializable data object AddInstance : NavKey

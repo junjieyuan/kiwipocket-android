@@ -1,3 +1,54 @@
 <resources>
     <string name="app_name">KiwiPocket</string>
+
+    <!-- 实例列表 -->
+    <string name="instances_title">我的实例</string>
+    <string name="instance_add">添加实例</string>
+    <string name="instance_veid_format">VEID %1$s</string>
+    <string name="instances_empty_title">还没有实例</string>
+    <string name="instances_empty_subtitle">点击右下角 + 添加你的第一台 VPS</string>
+
+    <!-- 实例详情 -->
+    <string name="instance_detail_title">实例详情</string>
+    <string name="detail_status">运行状态</string>
+    <string name="detail_hostname">主机名</string>
+    <string name="detail_ip">主 IP</string>
+    <string name="detail_veid">VEID</string>
+    <string name="detail_resource_usage">资源用量</string>
+    <string name="detail_data_usage_format">流量用量：%1$s / %2$s</string>
+    <string name="detail_data_reset_format">下次重置：%1$s</string>
+    <string name="detail_load_average">负载均值</string>
+    <string name="detail_power_actions">电源操作</string>
+    <string name="detail_action_in_progress">操作执行中…</string>
+
+    <!-- 运行状态 -->
+    <string name="status_running">运行中</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_unknown">未知</string>
+
+    <!-- 电源操作确认 -->
+    <string name="confirm_start_title">确认开机</string>
+    <string name="confirm_start_message">确定要启动该实例吗？</string>
+    <string name="confirm_stop_title">确认关机</string>
+    <string name="confirm_stop_message">关机后实例将无法访问，确定要继续吗？</string>
+    <string name="confirm_restart_title">确认重启</string>
+    <string name="confirm_restart_message">重启会短暂中断实例上的服务，确定要继续吗？</string>
+
+    <!-- 添加实例 -->
+    <string name="instance_add_title">添加实例</string>
+    <string name="add_instance_nickname_label">昵称</string>
+    <string name="add_instance_veid_label">VEID</string>
+    <string name="add_instance_veid_error">VEID 必须是数字</string>
+    <string name="add_instance_api_key_label">API Key</string>
+    <string name="add_instance_api_key_helper">在 KiwiVM 控制面板中生成，将加密存储</string>
+
+    <!-- 通用操作 -->
+    <string name="action_back">返回</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_start">开机</string>
+    <string name="action_stop">关机</string>
+    <string name="action_restart">重启</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
 </resources>

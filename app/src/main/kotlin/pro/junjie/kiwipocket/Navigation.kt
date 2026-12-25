@@ -1,27 +1,37 @@
 package pro.junjie.kiwipocket
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import pro.junjie.kiwipocket.ui.main.MainScreen
+import pro.junjie.kiwipocket.ui.instances.add.AddInstanceScreen
+import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
+import pro.junjie.kiwipocket.ui.instances.list.InstanceListScreen
 
 @Composable
 fun MainNavigation() {
-  val backStack = rememberNavBackStack(Main)
+    val backStack = rememberNavBackStack(InstanceList)
 
-  NavDisplay(
-    backStack = backStack,
-    onBack = { backStack.removeLastOrNull() },
-    entryProvider =
-      entryProvider {
-        entry<Main> {
-          MainScreen(onItemClick = { navKey -> backStack.add(navKey) })
-        }
-      },
-  )
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryProvider =
+            entryProvider {
+                entry<InstanceList> {
+                    InstanceListScreen(
+                        onInstanceClick = { id -> backStack.add(InstanceDetail(id)) },
+                        onAddClick = { backStack.add(AddInstance) },
+                    )
+                }
+                entry<InstanceDetail> { key ->
+                    InstanceDetailScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<AddInstance> {
+                    AddInstanceScreen(onDone = { backStack.removeLastOrNull() })
+                }
+            },
+    )
 }

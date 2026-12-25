@@ -1,0 +1,53 @@
+<resources>
+
+    <!-- Instance list -->
+    <string name="instances_title">My Instances</string>
+    <string name="instance_add">Add Instance</string>
+    <string name="instance_veid_format">VEID %1$s</string>
+    <string name="instances_empty_title">No instances yet</string>
+    <string name="instances_empty_subtitle">Tap + to add your first VPS</string>
+
+    <!-- Instance detail -->
+    <string name="instance_detail_title">Instance Details</string>
+    <string name="detail_status">Status</string>
+    <string name="detail_hostname">Hostname</string>
+    <string name="detail_ip">Main IP</string>
+    <string name="detail_veid">VEID</string>
+    <string name="detail_resource_usage">Resource Usage</string>
+    <string name="detail_data_usage_format">Data usage: %1$s / %2$s</string>
+    <string name="detail_data_reset_format">Next reset: %1$s</string>
+    <string name="detail_load_average">Load Average</string>
+    <string name="detail_power_actions">Power Actions</string>
+    <string name="detail_action_in_progress">Action in progress…</string>
+
+    <!-- Status -->
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_unknown">Unknown</string>
+
+    <!-- Power action confirmation -->
+    <string name="confirm_start_title">Confirm Start</string>
+    <string name="confirm_start_message">Start this instance?</string>
+    <string name="confirm_stop_title">Confirm Stop</string>
+    <string name="confirm_stop_message">The instance will be unreachable after stopping. Continue?</string>
+    <string name="confirm_restart_title">Confirm Restart</string>
+    <string name="confirm_restart_message">Restarting will briefly interrupt services on the instance. Continue?</string>
+
+    <!-- Add instance -->
+    <string name="instance_add_title">Add Instance</string>
+    <string name="add_instance_nickname_label">Nickname</string>
+    <string name="add_instance_veid_label">VEID</string>
+    <string name="add_instance_veid_error">VEID must be a number</string>
+    <string name="add_instance_api_key_label">API Key</string>
+    <string name="add_instance_api_key_helper">Generated in the KiwiVM control panel; stored encrypted</string>
+
+    <!-- Common actions -->
+    <string name="action_back">Back</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+</resources>
