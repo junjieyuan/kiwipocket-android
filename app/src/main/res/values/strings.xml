@@ -15,8 +15,7 @@
     <string name="detail_hostname">主机名</string>
     <string name="detail_ip">主 IP</string>
     <string name="detail_veid">VEID</string>
-    <string name="detail_live_mode">实时数据</string>
-    <string name="detail_live_mode_helper">开启后穿透查询底层宿主机，最长约 15 秒；关闭时使用轻量缓存数据（无运行状态 / 内存 / 负载）</string>
+    <string name="detail_live_error_format">实时数据获取失败（%1$s），当前展示缓存数据</string>
     <string name="detail_resource_usage">资源用量</string>
     <string name="detail_data_usage_format">流量用量：%1$s / %2$s</string>
     <string name="detail_data_reset_format">下次重置：%1$s</string>

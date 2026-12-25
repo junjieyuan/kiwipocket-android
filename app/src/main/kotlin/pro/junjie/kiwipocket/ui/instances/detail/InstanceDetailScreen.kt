@@ -1,12 +1,21 @@
 package pro.junjie.kiwipocket.ui.instances.detail
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +35,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -39,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,7 +79,6 @@ fun InstanceDetailScreen(
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onPowerAction = viewModel::performPowerAction,
-        onLiveModeChange = viewModel::setLiveMode,
         onEditClick = onEditClick,
         onDelete = { viewModel.deleteInstance(onDeleted) },
         onReinstallClick = onReinstallClick,
@@ -85,7 +93,6 @@ internal fun InstanceDetail(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
-    onLiveModeChange: (Boolean) -> Unit = {},
     onEditClick: () -> Unit = {},
     onDelete: () -> Unit = {},
     onReinstallClick: () -> Unit = {},
@@ -139,9 +146,9 @@ internal fun InstanceDetail(
                             veid = uiState.instance?.veid.orEmpty(),
                             serviceInfo = uiState.serviceInfo,
                             isActionInProgress = uiState.isActionInProgress,
-                            isLiveMode = uiState.isLiveMode,
                             errorMessage = uiState.errorMessage,
-                            onLiveModeChange = onLiveModeChange,
+                            isLiveLoading = uiState.isLiveLoading,
+                            liveError = uiState.liveError,
                             onReinstallClick = onReinstallClick,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -196,9 +203,9 @@ private fun DetailContent(
     veid: String,
     serviceInfo: ServiceInfo?,
     isActionInProgress: Boolean,
-    isLiveMode: Boolean,
+    isLiveLoading: Boolean,
+    liveError: String?,
     errorMessage: String?,
-    onLiveModeChange: (Boolean) -> Unit,
     onReinstallClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -208,12 +215,7 @@ private fun DetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        LiveModeRow(
-            enabled = isLiveMode,
-            onCheckedChange = onLiveModeChange,
-        )
-        HorizontalDivider()
-        StatusSection(serviceInfo = serviceInfo, veid = veid)
+        StatusSection(serviceInfo = serviceInfo, veid = veid, isLiveLoading = isLiveLoading)
         if (isActionInProgress) {
             Text(
                 text = stringResource(R.string.detail_action_in_progress),
@@ -222,7 +224,14 @@ private fun DetailContent(
             )
         }
         HorizontalDivider()
-        ResourceUsageSection(serviceInfo = serviceInfo)
+        ResourceUsageSection(serviceInfo = serviceInfo, isLiveLoading = isLiveLoading)
+        liveError?.let {
+            Text(
+                text = stringResource(R.string.detail_live_error_format, it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         HorizontalDivider()
         // 危险操作用错误色文字按钮标识（material3 1.4 已移除 OutlinedButtonDefaults）
         TextButton(
@@ -317,37 +326,43 @@ private fun DetailOverflowMenu(
     }
 }
 
-/** 实时数据开关：开启后改用 getLiveServiceInfo，可获取运行状态 / 内存 / 负载，但耗时较长。 */
+/** 骨架屏占位：实时字段加载期间的呼吸灰块。 */
 @Composable
-private fun LiveModeRow(
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = stringResource(R.string.detail_live_mode),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.detail_live_mode_helper),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = enabled, onCheckedChange = onCheckedChange)
-    }
+private fun SkeletonPlaceholder(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 700), repeatMode = RepeatMode.Reverse),
+        label = "skeletonAlpha",
+    )
+    Box(
+        modifier
+            .height(16.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)),
+    )
 }
 
 @Composable
-private fun StatusSection(serviceInfo: ServiceInfo?, veid: String, modifier: Modifier = Modifier) {
+private fun StatusSection(
+    serviceInfo: ServiceInfo?,
+    veid: String,
+    isLiveLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        InfoRow(stringResource(R.string.detail_status), statusLabel(serviceInfo?.status))
+        // 缓存接口无运行状态，实时返回前显示骨架屏
+        val statusText =
+            if (isLiveLoading && serviceInfo?.status == InstanceStatus.UNKNOWN) {
+                null
+            } else {
+                statusLabel(serviceInfo?.status)
+            }
+        InfoRow(stringResource(R.string.detail_status), statusText)
+        if (statusText == null) {
+            SkeletonPlaceholder(Modifier.width(64.dp))
+        }
         serviceInfo?.hostname?.let { InfoRow(stringResource(R.string.detail_hostname), it) }
         serviceInfo?.mainIp?.let { InfoRow(stringResource(R.string.detail_ip), it) }
         InfoRow(stringResource(R.string.detail_veid), veid)
@@ -355,7 +370,11 @@ private fun StatusSection(serviceInfo: ServiceInfo?, veid: String, modifier: Mod
 }
 
 @Composable
-private fun ResourceUsageSection(serviceInfo: ServiceInfo?, modifier: Modifier = Modifier) {
+private fun ResourceUsageSection(
+    serviceInfo: ServiceInfo?,
+    isLiveLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.detail_resource_usage),
@@ -388,7 +407,14 @@ private fun ResourceUsageSection(serviceInfo: ServiceInfo?, modifier: Modifier =
         )
         val memUsed = serviceInfo?.memoryUsedBytes
         val memTotal = serviceInfo?.memoryTotalBytes
-        if (memUsed != null || memTotal != null) {
+        if (memUsed == null && isLiveLoading) {
+            // 内存占用仅实时接口有值，加载期间显示骨架屏
+            Text(
+                text = stringResource(R.string.detail_memory_usage_format, "", ""),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            SkeletonPlaceholder(Modifier.fillMaxWidth(0.4f))
+        } else if (memUsed != null || memTotal != null) {
             Text(
                 text = stringResource(
                     R.string.detail_memory_usage_format,
@@ -404,8 +430,13 @@ private fun ResourceUsageSection(serviceInfo: ServiceInfo?, modifier: Modifier =
                 )
             }
         }
-        serviceInfo?.loadAverage?.let {
-            InfoRow(stringResource(R.string.detail_load_average), it)
+        val load = serviceInfo?.loadAverage
+        if (load != null) {
+            InfoRow(stringResource(R.string.detail_load_average), load)
+        } else if (isLiveLoading) {
+            // 负载仅实时接口有值，加载期间显示骨架屏
+            InfoRow(stringResource(R.string.detail_load_average), null)
+            SkeletonPlaceholder(Modifier.fillMaxWidth(0.3f))
         }
     }
 }
@@ -440,14 +471,14 @@ private fun PowerActionConfirmDialog(
 }
 
 @Composable
-private fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
+private fun InfoRow(label: String, value: String?, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = value, style = MaterialTheme.typography.bodyMedium)
+        Text(text = value.orEmpty(), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -475,7 +506,7 @@ private fun InstanceDetailPreview() {
                 instance = VpsInstance(
                     id = 1, nickname = "Tokyo VPS", veid = "1234567", createdAt = 0L,
                 ),
-                serviceInfo = ServiceInfo(
+                cachedInfo = ServiceInfo(
                     hostname = "demo-vps",
                     vmType = "kvm",
                     mainIp = "198.51.100.100",
@@ -486,6 +517,13 @@ private fun InstanceDetailPreview() {
                     memoryTotalBytes = 1_073_741_824,
                     memoryUsedBytes = 402_653_184,
                     status = InstanceStatus.RUNNING,
+                ),
+                liveInfo = ServiceInfo(
+                    hostname = "demo-vps",
+                    status = InstanceStatus.RUNNING,
+                    loadAverage = "0.42 0.35 0.30 1/203 78947",
+                    memoryTotalBytes = 1_073_741_824,
+                    memoryUsedBytes = 402_653_184,
                 ),
                 isLoading = false,
             ),
