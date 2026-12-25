@@ -15,6 +15,7 @@ import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 import java.util.concurrent.TimeUnit
 
 /**
@@ -101,7 +102,7 @@ class MockKiwiVmInterceptorTest {
         val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
         val info = dto.toDomain()
         assertEquals(InstanceStatus.RUNNING, info.status)
-        assertEquals("0.42 0.35 0.30 1/203 78947", info.loadAverage)
+        assertEquals(LoadAverage(0.42f, 0.35f, 0.30f), info.loadAverage)
         // 已用内存 = plan_ram - mem_available_kb * 1024
         assertEquals(1_073_741_824L - 701_940L * 1024, info.memoryUsedBytes)
     }

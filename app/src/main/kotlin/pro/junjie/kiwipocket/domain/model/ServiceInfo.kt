@@ -7,8 +7,8 @@ package pro.junjie.kiwipocket.domain.model
  * @param dataUsedBytes 已用数据流量（字节）。
  * @param monthlyDataQuotaBytes 每月数据流量配额（字节）。
  * @param dataNextResetEpochSeconds 流量配额重置时间（Unix 秒）。
- * @param loadAverage 系统负载（来自实时接口，完整 loadavg 字符串，
- *   如 "0.11 0.10 0.14 1/203 78947"，可能为 null）。
+ * @param loadAverage 系统负载均值（来自实时接口，由 loadavg 字符串解析，
+ *   如 "0.11 0.10 0.14 1/203 78947"；接口未返回或无有效字段时为 null）。
  * @param memoryTotalBytes 总内存（字节，plan_ram）。
  * @param memoryUsedBytes 已用内存（字节，由 plan_ram - mem_available_kb 推导，仅实时接口有值）。
  * @param diskTotalBytes 磁盘配额（字节，plan_disk）。
@@ -21,7 +21,7 @@ data class ServiceInfo(
     val dataUsedBytes: Long? = null,
     val monthlyDataQuotaBytes: Long? = null,
     val dataNextResetEpochSeconds: Long? = null,
-    val loadAverage: String? = null,
+    val loadAverage: LoadAverage? = null,
     val memoryTotalBytes: Long? = null,
     val memoryUsedBytes: Long? = null,
     val diskTotalBytes: Long? = null,

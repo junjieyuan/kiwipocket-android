@@ -57,6 +57,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pro.junjie.kiwipocket.R
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.VpsInstance
@@ -519,7 +520,8 @@ private fun ResourceUsageSection(
         }
         val load = serviceInfo?.loadAverage
         if (load != null) {
-            InfoRow(stringResource(R.string.detail_load_average), load)
+            // 解析后的 1/5/15 分钟负载均值，而非原始 loadavg 字符串
+            InfoRow(stringResource(R.string.detail_load_average), Formatting.formatLoadAverage(load))
         } else if (isServiceInfoLoading) {
             // 负载仅实时接口有值，加载期间显示骨架屏
             InfoRow(stringResource(R.string.detail_load_average), null)
@@ -600,7 +602,7 @@ private fun InstanceDetailPreview() {
                     dataUsedBytes = 32_212_254_720,
                     monthlyDataQuotaBytes = 1_073_741_824_000,
                     dataNextResetEpochSeconds = 1_767_225_600,
-                    loadAverage = "0.42 0.35 0.30 1/203 78947",
+                    loadAverage = LoadAverage(0.42f, 0.35f, 0.30f),
                     memoryTotalBytes = 1_073_741_824,
                     memoryUsedBytes = 402_653_184,
                     status = InstanceStatus.RUNNING,
@@ -608,7 +610,7 @@ private fun InstanceDetailPreview() {
                 liveInfo = ServiceInfo(
                     hostname = "demo-vps",
                     status = InstanceStatus.RUNNING,
-                    loadAverage = "0.42 0.35 0.30 1/203 78947",
+                    loadAverage = LoadAverage(0.42f, 0.35f, 0.30f),
                     memoryTotalBytes = 1_073_741_824,
                     memoryUsedBytes = 402_653_184,
                 ),
