@@ -14,3 +14,6 @@ import kotlinx.serialization.Serializable
 
 /** 编辑实例页（复用添加页表单）。 */
 @Serializable data class EditInstance(val instanceId: Long) : NavKey
+
+/** 重装系统页。 */
+@Serializable data class ReinstallInstance(val instanceId: Long) : NavKey

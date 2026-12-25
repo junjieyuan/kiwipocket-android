@@ -22,6 +22,19 @@
     <string name="detail_memory_usage_format">内存用量：%1$s / %2$s</string>
     <string name="detail_load_average">负载均值</string>
     <string name="detail_power_actions">电源操作</string>
+    <string name="detail_reinstall">重装系统</string>
+    <string name="reinstall_title">重装系统</string>
+    <string name="reinstall_current_os_format">当前系统：%1$s</string>
+    <string name="reinstall_select_os">目标系统</string>
+    <string name="reinstall_current_suffix">（当前已安装）</string>
+    <string name="reinstall_confirm_title">确认重装</string>
+    <string name="reinstall_confirm_message">重装将清空 VPS 上的全部数据且无法恢复，服务将中断一段时间。确定重装「%1$s」吗？</string>
+    <string name="reinstall_in_progress">重装任务已提交，请耐心等待…</string>
+    <string name="reinstall_result_title">重装任务已提交</string>
+    <string name="reinstall_root_password">新 root 密码</string>
+    <string name="reinstall_password_warning">请立即保存此密码；如丢失，可通过 resetRootPassword 重新生成。</string>
+    <string name="reinstall_ssh_port_format">SSH 端口：%1$s</string>
+    <string name="reinstall_notification_email_format">通知邮箱：%1$s</string>
     <string name="detail_action_in_progress">操作执行中…</string>
 
     <!-- 运行状态 -->
@@ -61,4 +74,5 @@
     <string name="action_save">保存</string>
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
+    <string name="action_copy">复制</string>
 </resources>

@@ -21,6 +21,19 @@
     <string name="detail_memory_usage_format">Memory usage: %1$s / %2$s</string>
     <string name="detail_load_average">Load Average</string>
     <string name="detail_power_actions">Power Actions</string>
+    <string name="detail_reinstall">Reinstall OS</string>
+    <string name="reinstall_title">Reinstall OS</string>
+    <string name="reinstall_current_os_format">Current OS: %1$s</string>
+    <string name="reinstall_select_os">Target OS</string>
+    <string name="reinstall_current_suffix"> (currently installed)</string>
+    <string name="reinstall_confirm_title">Confirm Reinstall</string>
+    <string name="reinstall_confirm_message">Reinstalling will wipe all data on the VPS and cannot be undone; the service will be interrupted for a while. Reinstall "%1$s"?</string>
+    <string name="reinstall_in_progress">Reinstall task submitted, please wait…</string>
+    <string name="reinstall_result_title">Reinstall task submitted</string>
+    <string name="reinstall_root_password">New root password</string>
+    <string name="reinstall_password_warning">Save this password now; if lost, a new one can be generated via resetRootPassword.</string>
+    <string name="reinstall_ssh_port_format">SSH port: %1$s</string>
+    <string name="reinstall_notification_email_format">Notification email: %1$s</string>
     <string name="detail_action_in_progress">Action in progress…</string>
 
     <!-- Status -->
@@ -60,4 +73,5 @@
     <string name="action_save">Save</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
+    <string name="action_copy">Copy</string>
 </resources>

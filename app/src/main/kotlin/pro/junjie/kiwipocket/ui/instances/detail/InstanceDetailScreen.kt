@@ -55,6 +55,7 @@ fun InstanceDetailScreen(
     onEditClick: () -> Unit = {},
     /** 实例删除成功后的回调（通常用于返回列表页）。 */
     onDeleted: () -> Unit = {},
+    onReinstallClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -68,6 +69,7 @@ fun InstanceDetailScreen(
         onLiveModeChange = viewModel::setLiveMode,
         onEditClick = onEditClick,
         onDelete = { viewModel.deleteInstance(onDeleted) },
+        onReinstallClick = onReinstallClick,
         modifier = modifier,
     )
 }
@@ -82,6 +84,7 @@ internal fun InstanceDetail(
     onLiveModeChange: (Boolean) -> Unit = {},
     onEditClick: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onReinstallClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -135,6 +138,7 @@ internal fun InstanceDetail(
                         errorMessage = uiState.errorMessage,
                         onPowerAction = { pendingAction = it },
                         onLiveModeChange = onLiveModeChange,
+                        onReinstallClick = onReinstallClick,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -191,6 +195,7 @@ private fun DetailContent(
     errorMessage: String?,
     onPowerAction: (PowerAction) -> Unit,
     onLiveModeChange: (Boolean) -> Unit,
+    onReinstallClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -210,6 +215,17 @@ private fun DetailContent(
             isActionInProgress = isActionInProgress,
             onPowerAction = onPowerAction,
         )
+        HorizontalDivider()
+        // 危险操作用错误色文字按钮标识（material3 1.4 已移除 OutlinedButtonDefaults）
+        TextButton(
+            onClick = onReinstallClick,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.detail_reinstall),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         errorMessage?.let {
             Text(
                 text = it,

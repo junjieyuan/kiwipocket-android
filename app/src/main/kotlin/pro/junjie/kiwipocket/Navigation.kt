@@ -7,6 +7,7 @@ import androidx.navigation3.ui.NavDisplay
 import pro.junjie.kiwipocket.ui.instances.add.AddInstanceScreen
 import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
 import pro.junjie.kiwipocket.ui.instances.list.InstanceListScreen
+import pro.junjie.kiwipocket.ui.instances.reinstall.ReinstallScreen
 
 @Composable
 fun MainNavigation() {
@@ -29,6 +30,7 @@ fun MainNavigation() {
                         onBack = { backStack.removeLastOrNull() },
                         onEditClick = { backStack.add(EditInstance(key.instanceId)) },
                         onDeleted = { backStack.removeLastOrNull() },
+                        onReinstallClick = { backStack.add(ReinstallInstance(key.instanceId)) },
                     )
                 }
                 entry<AddInstance> {
@@ -38,6 +40,12 @@ fun MainNavigation() {
                     AddInstanceScreen(
                         instanceId = key.instanceId,
                         onDone = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<ReinstallInstance> { key ->
+                    ReinstallScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
             },
