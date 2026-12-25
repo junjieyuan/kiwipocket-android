@@ -22,7 +22,6 @@
     <string name="detail_data_reset_format">下次重置：%1$s</string>
     <string name="detail_memory_usage_format">内存用量：%1$s / %2$s</string>
     <string name="detail_load_average">负载均值</string>
-    <string name="detail_power_actions">电源操作</string>
     <string name="detail_reinstall">重装系统</string>
     <string name="reinstall_title">重装系统</string>
     <string name="reinstall_current_os_format">当前系统：%1$s</string>
@@ -69,7 +68,7 @@
 
     <!-- 通用操作 -->
     <string name="action_back">返回</string>
-    <string name="action_refresh">刷新</string>
+    <string name="action_more">更多操作</string>
     <string name="action_start">开机</string>
     <string name="action_stop">关机</string>
     <string name="action_restart">重启</string>

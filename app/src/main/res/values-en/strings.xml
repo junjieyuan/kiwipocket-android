@@ -20,7 +20,6 @@
     <string name="detail_data_reset_format">Next reset: %1$s</string>
     <string name="detail_memory_usage_format">Memory usage: %1$s / %2$s</string>
     <string name="detail_load_average">Load Average</string>
-    <string name="detail_power_actions">Power Actions</string>
     <string name="detail_reinstall">Reinstall OS</string>
     <string name="reinstall_title">Reinstall OS</string>
     <string name="reinstall_current_os_format">Current OS: %1$s</string>
@@ -67,7 +66,7 @@
 
     <!-- Common actions -->
     <string name="action_back">Back</string>
-    <string name="action_refresh">Refresh</string>
+    <string name="action_more">More actions</string>
     <string name="action_start">Start</string>
     <string name="action_stop">Stop</string>
     <string name="action_restart">Restart</string>

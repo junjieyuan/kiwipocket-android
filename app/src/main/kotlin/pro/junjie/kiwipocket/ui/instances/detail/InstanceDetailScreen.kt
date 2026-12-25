@@ -9,18 +9,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -101,18 +105,13 @@ internal fun InstanceDetail(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onEditClick) {
-                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
-                    }
-                    IconButton(
-                        onClick = { showDeleteDialog = true },
-                        enabled = !uiState.isActionInProgress,
-                    ) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
-                    }
-                    IconButton(onClick = onRefresh, enabled = !uiState.isActionInProgress) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_refresh))
-                    }
+                    // 低频/危险操作（编辑、删除、开关机/重启）统一收入溢出菜单，避免误触
+                    DetailOverflowMenu(
+                        isActionInProgress = uiState.isActionInProgress,
+                        onEditClick = onEditClick,
+                        onDeleteClick = { showDeleteDialog = true },
+                        onPowerAction = { pendingAction = it },
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -130,17 +129,23 @@ internal fun InstanceDetail(
                     ErrorState(uiState.errorMessage, Modifier.align(Alignment.Center))
                 }
                 else -> {
-                    DetailContent(
-                        veid = uiState.instance?.veid.orEmpty(),
-                        serviceInfo = uiState.serviceInfo,
-                        isActionInProgress = uiState.isActionInProgress,
-                        isLiveMode = uiState.isLiveMode,
-                        errorMessage = uiState.errorMessage,
-                        onPowerAction = { pendingAction = it },
-                        onLiveModeChange = onLiveModeChange,
-                        onReinstallClick = onReinstallClick,
+                    // 下拉刷新取代顶栏刷新按钮
+                    PullToRefreshBox(
+                        isRefreshing = uiState.isRefreshing,
+                        onRefresh = onRefresh,
                         modifier = Modifier.fillMaxSize(),
-                    )
+                    ) {
+                        DetailContent(
+                            veid = uiState.instance?.veid.orEmpty(),
+                            serviceInfo = uiState.serviceInfo,
+                            isActionInProgress = uiState.isActionInProgress,
+                            isLiveMode = uiState.isLiveMode,
+                            errorMessage = uiState.errorMessage,
+                            onLiveModeChange = onLiveModeChange,
+                            onReinstallClick = onReinstallClick,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -193,13 +198,14 @@ private fun DetailContent(
     isActionInProgress: Boolean,
     isLiveMode: Boolean,
     errorMessage: String?,
-    onPowerAction: (PowerAction) -> Unit,
     onLiveModeChange: (Boolean) -> Unit,
     onReinstallClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LiveModeRow(
@@ -208,13 +214,15 @@ private fun DetailContent(
         )
         HorizontalDivider()
         StatusSection(serviceInfo = serviceInfo, veid = veid)
+        if (isActionInProgress) {
+            Text(
+                text = stringResource(R.string.detail_action_in_progress),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         HorizontalDivider()
         ResourceUsageSection(serviceInfo = serviceInfo)
-        HorizontalDivider()
-        PowerActionSection(
-            isActionInProgress = isActionInProgress,
-            onPowerAction = onPowerAction,
-        )
         HorizontalDivider()
         // 危险操作用错误色文字按钮标识（material3 1.4 已移除 OutlinedButtonDefaults）
         TextButton(
@@ -232,6 +240,79 @@ private fun DetailContent(
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+    }
+}
+
+/**
+ * 顶栏右上角溢出菜单：编辑/删除/电源操作均属低频操作，收入菜单避免主界面误触。
+ * 电源操作点击后仍走 [PowerActionConfirmDialog] 二次确认，删除走确认对话框。
+ */
+@Composable
+private fun DetailOverflowMenu(
+    isActionInProgress: Boolean,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onPowerAction: (PowerAction) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onEditClick()
+                },
+                text = { Text(stringResource(R.string.action_edit)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onDeleteClick()
+                },
+                enabled = !isActionInProgress,
+                // 删除为危险操作，错误色标识
+                text = {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
+            )
+            HorizontalDivider()
+            val powerItems = listOf(
+                PowerAction.START to R.string.action_start,
+                PowerAction.STOP to R.string.action_stop,
+                PowerAction.RESTART to R.string.action_restart,
+                PowerAction.KILL to R.string.action_force_stop,
+            )
+            powerItems.forEach { (action, labelRes) ->
+                DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        onPowerAction(action)
+                    },
+                    enabled = !isActionInProgress,
+                    text = {
+                        // 强制关机等危险项用错误色标识
+                        Text(
+                            text = stringResource(labelRes),
+                            color =
+                                if (action == PowerAction.KILL) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                        )
+                    },
+                )
+            }
         }
     }
 }
@@ -325,61 +406,6 @@ private fun ResourceUsageSection(serviceInfo: ServiceInfo?, modifier: Modifier =
         }
         serviceInfo?.loadAverage?.let {
             InfoRow(stringResource(R.string.detail_load_average), it)
-        }
-    }
-}
-
-@Composable
-private fun PowerActionSection(
-    isActionInProgress: Boolean,
-    onPowerAction: (PowerAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.detail_power_actions),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { onPowerAction(PowerAction.START) },
-                enabled = !isActionInProgress,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.action_start))
-            }
-            OutlinedButton(
-                onClick = { onPowerAction(PowerAction.STOP) },
-                enabled = !isActionInProgress,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.action_stop))
-            }
-            OutlinedButton(
-                onClick = { onPowerAction(PowerAction.RESTART) },
-                enabled = !isActionInProgress,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.action_restart))
-            }
-        }
-        // 强制关机：危险操作，错误色 + 更重的确认文案，仅限实例卡死时使用
-        TextButton(
-            onClick = { onPowerAction(PowerAction.KILL) },
-            enabled = !isActionInProgress,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = stringResource(R.string.action_force_stop),
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        if (isActionInProgress) {
-            Text(
-                text = stringResource(R.string.detail_action_in_progress),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
