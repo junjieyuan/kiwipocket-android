@@ -1,5 +1,7 @@
 package pro.junjie.kiwipocket.data.repository
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -106,13 +108,15 @@ class DefaultVpsControlRepository @Inject constructor(
     /**
      * 读取 [veid] 并解密 `api_key`。凭证只在本函数作用域内存在，绝不向上传递或写入日志。
      */
-    private suspend fun requireCredentials(instanceId: Long): Pair<String, String> {
-        val entity =
-            instanceDao.getById(instanceId)
-                ?: throw KiwiVmException(null, "实例不存在（id=$instanceId）")
-        val apiKey =
-            runCatching { credentialCipher.decrypt(entity.encryptedApiKey) }.getOrNull()
-                ?: throw KiwiVmException(null, "凭证解密失败，可能需要重新配置该实例")
-        return entity.veid to apiKey
-    }
+    // 解密为同步 Keystore/AES 操作（IPC 到系统服务），调度到 IO 线程，避免阻塞主线程
+    private suspend fun requireCredentials(instanceId: Long): Pair<String, String> =
+        withContext(Dispatchers.IO) {
+            val entity =
+                instanceDao.getById(instanceId)
+                    ?: throw KiwiVmException(null, "实例不存在（id=$instanceId）")
+            val apiKey =
+                runCatching { credentialCipher.decrypt(entity.encryptedApiKey) }.getOrNull()
+                    ?: throw KiwiVmException(null, "凭证解密失败，可能需要重新配置该实例")
+            entity.veid to apiKey
+        }
 }
