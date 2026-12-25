@@ -1,0 +1,133 @@
+package pro.junjie.kiwipocket.data.remote.interceptor
+
+import kotlinx.serialization.json.Json
+import okhttp3.Connection
+import okhttp3.Interceptor
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
+import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
+import pro.junjie.kiwipocket.data.remote.mapper.toDomain
+import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import java.util.concurrent.TimeUnit
+
+/**
+ * [MockKiwiVmInterceptor] 测试。
+ *
+ * 重点回归保护：mock JSON 必须始终能被 [ServiceInfoDto] 解析并正确映射，
+ * 防止 mock 数据与 DTO 定义漂移（此前真实发生过）。
+ */
+class MockKiwiVmInterceptorTest {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
+    }
+
+    /** 最小化 Chain 实现：记录是否放行，并按预设返回响应。 */
+    private class FakeChain(
+        private val req: Request,
+        private val passthroughResponse: Response,
+    ) : Interceptor.Chain {
+        var proceeded = false
+
+        override fun request(): Request = req
+
+        override fun proceed(request: Request): Response {
+            proceeded = true
+            return passthroughResponse
+        }
+
+        override fun connection(): Connection? = null
+
+        override fun call(): okhttp3.Call = throw UnsupportedOperationException()
+
+        override fun connectTimeoutMillis(): Int = 0
+
+        override fun withConnectTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+
+        override fun readTimeoutMillis(): Int = 0
+
+        override fun withReadTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+
+        override fun writeTimeoutMillis(): Int = 0
+
+        override fun withWriteTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+    }
+
+    private fun passthroughResponse(): Response =
+        Response.Builder()
+            .request(Request.Builder().url("https://example.com").build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("passthrough")
+            .body("real-server-body".toResponseBody())
+            .build()
+
+    private fun interceptor(enabled: Boolean) =
+        MockKiwiVmInterceptor(MockModeHolder().apply { this.enabled = enabled })
+
+    private fun chainFor(path: String, enabled: Boolean): FakeChain {
+        val request = Request.Builder().url("https://api.64clouds.com/$path").build()
+        return FakeChain(request, passthroughResponse())
+    }
+
+    @Test
+    fun `mock 开启时基础接口响应可被 DTO 解析且状态为 UNKNOWN`() {
+        val chain = chainFor("v1/getServiceInfo", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        assertEquals(200, response.code)
+        assertFalse(chain.proceeded)
+        val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        assertEquals("demo-vps", dto.hostname)
+        // 基础 mock 无实时字段
+        val info = dto.toDomain()
+        assertEquals("198.51.100.100", info.mainIp)
+        assertEquals(InstanceStatus.UNKNOWN, info.status)
+    }
+
+    @Test
+    fun `mock 开启时实时接口响应映射出运行状态与内存`() {
+        val chain = chainFor("v1/getLiveServiceInfo", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
+        val info = dto.toDomain()
+        assertEquals(InstanceStatus.RUNNING, info.status)
+        assertEquals("0.42 0.35 0.30 1/203 78947", info.loadAverage)
+        // 已用内存 = plan_ram - mem_available_kb * 1024
+        assertEquals(1_073_741_824L - 701_940L * 1024, info.memoryUsedBytes)
+    }
+
+    @Test
+    fun `mock 开启时电源操作返回成功`() {
+        val chain = chainFor("v1/restart", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+    }
+
+    @Test
+    fun `mock 开启时未知端点返回错误码`() {
+        val chain = chainFor("v1/unknownEndpoint", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        assertEquals(1, dto.error)
+        assertTrue(dto.message!!.contains("Unknown mock endpoint"))
+    }
+
+    @Test
+    fun `mock 关闭时请求照常放行`() {
+        val chain = chainFor("v1/getServiceInfo", enabled = false)
+        val response = interceptor(enabled = false).intercept(chain)
+        assertTrue(chain.proceeded)
+        assertEquals("real-server-body", response.body!!.string())
+    }
+}
