@@ -1,0 +1,201 @@
+# KiwiVM REST API 参考
+
+> 本文档整理自 BandwagonHost KiwiVM 控制面板的官方 REST API 文档（`kiwivm/getapi` 页面），
+> 已脱敏（移除真实 VEID / API Key / 邮箱）。字段行为以本文 + 线上实测为准；
+> 标注「实测」的条目来自本项目对真实 KVM 实例的只读核实。
+>
+> 最后核对版本：2026-02（与代码中 DTO 定义一致）。
+
+## 概述
+
+- **Base URL**：`https://api.64clouds.com/v1/`
+- **认证**：每个请求需携带 `veid`（VPS ID）与对应的 `api_key`。
+  可在 KiwiVM 面板生成 API Key；账单门户支持导出账户下所有实例的 API Key（CSV）。
+- **传参方式**：GET 或 POST 均可。本项目统一使用 **POST + `application/x-www-form-urlencoded`**，
+  避免凭证进入访问日志、进程树或 Referer 头。
+- **错误约定**：所有响应均含 `error` 字段；非 0 时参考 `message` 字段的说明。
+- **限流**：短时间内调用过多会被临时丢弃请求，可用 `getRateLimitStatus` 监控。
+
+## 请求示例
+
+```bash
+# GET
+curl "https://api.64clouds.com/v1/getServiceInfo?veid=<VEID>&api_key=<API_KEY>"
+
+# POST（本项目采用）
+curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
+  --data-urlencode "veid=<VEID>" \
+  --data-urlencode "api_key=<API_KEY>"
+```
+
+## getServiceInfo 响应字段
+
+轻量元数据（读取缓存的管理数据库，开销小）。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `vm_type` | string | 虚拟化类型（`ovz` 或 `kvm`） |
+| `hostname` | string | VPS 主机名 |
+| `node_alias` | string | 物理节点内部别名 |
+| `node_location` | string | 物理位置（国家、州） |
+| `location_ipv6_ready` | bool | 当前位置是否支持 IPv6 |
+| `plan` | string | 套餐名 |
+| `plan_disk` | long | 磁盘配额（字节） |
+| `plan_ram` | long | 内存（字节） |
+| `plan_swap` | long | SWAP（字节） |
+| `os` | string | 操作系统 |
+| `email` | string | 账户主邮箱 |
+| `plan_monthly_data` | long | 每月流量配额（字节），**需乘以 `monthly_data_multiplier`** |
+| `data_counter` | long | 本计费月已用流量（字节），**需乘以 `monthly_data_multiplier`** |
+| `monthly_data_multiplier` | number | 带宽计费系数（部分机房带宽更贵） |
+| `data_next_reset` | long | 流量计数器重置时间（Unix 秒） |
+| `ip_addresses` | array | 分配的 IPv4 与 IPv6 /64 子网（实测：主 IP 为首项；**无 `main_ip` 字段**） |
+| `private_ip_addresses` | array | 私有 IPv4 地址 |
+| `ip_nullroutes` | array | DDoS 攻击期间的 IP nullroute 信息（含 `nullroute_timestamp` / `nullroute_duration_s` / `log`） |
+| `iso1` / `iso2` | string | 已挂载镜像（iso2 暂不支持） |
+| `available_isos` | array | 可用 ISO 列表 |
+| `plan_max_ipv6s` | int | 套餐允许的最大 IPv6 /64 子网数 |
+| `rdns_api_available` | bool | 是否可通过 API 设置 rDNS |
+| `plan_private_network_available` | bool | 套餐是否支持私有网络 |
+| `location_private_network_available` | bool | 位置是否支持私有网络 |
+| `ptr` | object | rDNS 记录（ip => value） |
+| `suspended` | bool | VPS 是否被暂停 |
+| `policy_violation` | bool | 是否存在需处理的违规（详见 `getPolicyViolations`） |
+| `suspension_count` | int | 本年度暂停次数 |
+| `total_abuse_points` / `max_abuse_points` | int | 年度滥用积分 / 上限 |
+| `error` | int | 错误码，0 为成功 |
+
+> 实测补充：响应中还存在 `node_location_id`、`node_datacenter`、`ipv6_sit_tunnel_endpoint`、
+> `iso` 相关、`unacknowledged_count`、`plan_kiwivm_theme`、`free_ip_replacement_interval`、`veid` 等字段，
+> 因当前不展示未纳入 DTO（`ignoreUnknownKeys = true` 可安全忽略）。
+
+## getLiveServiceInfo 响应字段
+
+返回 `getServiceInfo` 的全部数据，另加 VPS 详细实时状态。
+**注意：耗时可能长达 15 秒**（OkHttp 读超时必须 > 15s，本项目设为 30s）。
+
+### KVM 虚拟化额外字段
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `ve_status` | string | `Starting` / `Running` / `Stopped`（实测线上为小写 `"running"`，匹配时需大小写不敏感） |
+| `ve_mac1` | string | 主网卡 MAC 地址 |
+| `ve_used_disk_space_b` | long | 已占用（mapped）磁盘空间（字节） |
+| `ve_disk_quota_gb` | string | 磁盘镜像实际大小（GB，实测为字符串） |
+| `is_cpu_throttled` | 0/1 | CPU 是否被限流（每 2 小时自动重置） |
+| `is_disk_throttled` | 0/1 | 磁盘 I/O 是否被限流（视持续 I/O 负载每 15–180 分钟重置） |
+| `ssh_port` | int | SSH 端口（仅 VPS 运行时返回） |
+| `live_hostname` | string | VPS 内执行 `hostname` 的结果 |
+| `load_average` | string | 原始负载字符串，如 `"0.11 0.10 0.14 1/203 78947"`（**不是数字**） |
+| `mem_available_kb` | long | 可用内存（KB）；已用内存 = `plan_ram/1024 - mem_available_kb` |
+| `swap_total_kb` / `swap_available_kb` | long | Swap 总量 / 可用量（KB） |
+| `screendump_png_base64` | string | VGA 控制台截图（base64 PNG） |
+
+### OVZ 虚拟化额外字段（本项目实例为 KVM，暂不处理）
+
+`vz_status`（OpenVZ beancounters 等）、`vz_quota`、`is_cpu_throttled`、`ssh_port`。
+
+## 电源与生命周期
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `start` | 无 | 开机 |
+| `stop` | 无 | 关机 |
+| `restart` | 无 | 重启 |
+| `kill` | 无 | 强制关机（仅限卡死实例，未保存数据会丢失，需谨慎） |
+
+## 操作系统与凭证
+
+| 调用 | 参数 | 返回 |
+|---|---|---|
+| `getAvailableOS` | 无 | `installed`（当前系统）、`templates`（可用模板数组） |
+| `reinstallOS` | `os` | `rootPassword`（**敏感**）、`sshPort`、`sshKeys`、`sshKeysBrief`、`notificationEmail` |
+| `resetRootPassword` | 无 | `password`（**敏感**） |
+| `updateSshKeys` | `ssh_keys` | 更新 Hypervisor 保管箱中的 per-VM SSH 密钥（重装时写入 `/root/.ssh/authorized_keys`，覆盖账单门户设置） |
+| `getSshKeys` | 无 | `ssh_keys_veid` / `ssh_keys_user` / `ssh_keys_preferred`，以及视觉缩短的展示版本 `shortened_ssh_keys_veid` / `shortened_ssh_keys_user` / `shortened_ssh_keys_preferred`（per-VM 密钥始终优先于 per-账户密钥） |
+
+> 安全要求：`rootPassword` / `password` / `ssh_keys` 一律经 `MaskingHttpLogger` 脱敏，
+> 禁止写入日志或持久化。
+
+## 快照与备份
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `snapshot/create` | `description`（可选） | 创建快照；返回 `notificationEmail`（完成后通知） |
+| `snapshot/list` | 无 | `snapshots` 数组（`fileName` / `os` / `description` / `size` / `md5` / `sticky` / `purgesIn` / `downloadLink` / `downloadLinkSSL`） |
+| `snapshot/delete` | `snapshot` | 按 `fileName` 删除 |
+| `snapshot/restore` | `snapshot` | 按 `fileName` 恢复（**覆盖全部数据**） |
+| `snapshot/toggleSticky` | `snapshot`, `sticky` | `sticky=1` 设置 / `0` 取消（sticky 快照永不清理） |
+| `snapshot/export` | `snapshot` | 生成用于跨实例传输的 token |
+| `snapshot/import` | `sourceVeid`, `sourceToken` | 从另一实例导入快照（需先 export 获得 token） |
+| `backup/list` | 无 | `backups` 数组（`backupToken` / `size` / `os` / `md5` / `timestamp`） |
+| `backup/copyToSnapshot` | `backupToken` | 将自动备份转为可恢复快照 |
+
+## 网络（IPv6 / 私有网络 / rDNS）
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `setPTR` | `ip`, `ptr` | 设置 PTR（rDNS）记录 |
+| `setHostname` | `newHostname` | 设置主机名 |
+| `ipv6/add` | 无 | 分配新 IPv6 /64 子网；返回 `assigned_subnet` |
+| `ipv6/delete` | `ip` | 释放指定 IPv6 /64 子网 |
+| `privateIp/getAvailableIps` | 无 | `available_ips` 数组 |
+| `privateIp/assign` | `ip`（可选） | 分配私有 IP（不指定则随机）；返回 `assigned_ips` |
+| `privateIp/delete` | `ip` | 删除私有 IP |
+
+## 镜像（ISO）
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `iso/mount` | `iso` | 设置启动镜像；调用后须完全关机再重启 |
+| `iso/unmount` | 无 | 移除镜像，恢复从主存储启动 |
+
+## 迁移
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `migrate/getLocations` | 无 | `currentLocation`、`locations`、`descriptions`、`dataTransferMultipliers` |
+| `migrate/start` | `location` | 迁移到新位置（**所有 IPv4 会被替换**）；返回 `notificationEmail`、`newIps` |
+| `cloneFromExternalServer` | `externalServerIP`, `externalServerSSHport`, `externalServerRootPassword` | 克隆远程服务器（仅 OVZ） |
+
+## 统计与日志
+
+| 调用 | 说明 |
+|---|---|
+| `getUsageGraphs` | 已废弃，改用 `getRawUsageStats` |
+| `getRawUsageStats` | 详细用量统计（同 KiwiVM 面板 Detailed Statistics） |
+| `getAuditLog` | 审计日志数组（同 KiwiVM 面板 Audit Log） |
+
+## 滥用与暂停处理
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `getSuspensionDetails` | 无 | `suspension_count` / `total_abuse_points` / `max_abuse_points` / `suspensions` 数组（含 `record_id`（用于 `unsuspend`）、`flag`、`is_soft`（0 = 需联系客服，1 = 可 API 解除）、`evidence_record_id`、`abuse_points`）及 `evidence`（完整投诉文本） |
+| `getPolicyViolations` | 无 | `policy_violations` 数组（含 `record_id`、`timestamp`、`suspend_at`、`flag`、`is_soft`、`abuse_points`、`evidence_data`） |
+| `unsuspend` | `record_id` | 清除滥用记录并恢复 VPS |
+| `resolvePolicyViolation` | `record_id` | 标记违规已处理（避免被暂停） |
+| `getRateLimitStatus` | 无 | `remaining_points_15min` / `remaining_points_24h` |
+
+## 通知设置
+
+| 调用 | 参数 | 说明 |
+|---|---|---|
+| `kiwivm/getNotificationPreferences` | 无 | `email_preferences`（各项通知及状态）、`notificationEmail` |
+| `kiwivm/setNotificationPreferences` | `json_notification_preferences` | JSON 数组（`preference_id: 0/1`）；返回提交 / 实际变更项及 `friendly_descriptions` |
+
+## 基础 Shell（构建网页终端用，本项目未使用）
+
+| 调用 | 参数 | 返回 |
+|---|---|---|
+| `basicShell/cd` | `currentDir`, `newDir` | `pwd` |
+| `basicShell/exec` | `command` | `error`（退出码）、`message`（控制台输出） |
+| `shellScript/exec` | `script` | `log`（输出日志文件名，异步执行） |
+
+## 本项目接入状态
+
+| 能力 | 状态 |
+|---|---|
+| `getServiceInfo` / `getLiveServiceInfo` | ✅ 已接入（字段映射经线上核实） |
+| `start` / `stop` / `restart` | ✅ 已接入 |
+| `kill` / `getAvailableOS` / `reinstallOS` | 🕐 已预留（API + Repository，未接入 UI） |
+| 快照 / 备份 / 迁移 / 私有网络 / rDNS / ISO / 统计 / 滥用处理 / 通知 / Shell | ❌ 未接入（按需实现） |
