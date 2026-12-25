@@ -32,26 +32,26 @@ class ServiceInfoMapperTest {
           "hostname": "demo.example.com",
           "node_alias": "Node32",
           "node_location": "US, California",
-          "plan": "kvmv2-20g",
+          "plan": "demo-plan",
           "plan_monthly_data": 1073741824000,
           "monthly_data_multiplier": 1,
           "plan_disk": 21474836480,
           "plan_ram": 1073741824,
           "plan_swap": 0,
           "os": "almalinux-10-x86_64",
-          "data_counter": 683906597847,
-          "data_next_reset": 1799077290,
+          "data_counter": 32212254720,
+          "data_next_reset": 1767225600,
           "ip_addresses": ["203.0.113.10", "2001:db8::"],
           "suspended": false,
           "policy_violation": false,
           "ve_status": "running",
           "ve_mac1": "AA:AA:00:00:00:00",
-          "ve_used_disk_space_b": 4453625856,
+          "ve_used_disk_space_b": 4294967296,
           "ve_disk_quota_gb": "20",
           "ssh_port": 22,
           "live_hostname": "demo",
-          "load_average": "0.11 0.10 0.14 1/203 78947",
-          "mem_available_kb": 701940,
+          "load_average": "0.42 0.35 0.30 1/150 12345",
+          "mem_available_kb": 512000,
           "swap_total_kb": 558076,
           "swap_available_kb": 527304
         }
@@ -83,17 +83,17 @@ class ServiceInfoMapperTest {
         assertEquals("kvm", info.vmType)
         // 主 IP 为 ip_addresses 首项（真实响应无 main_ip 字段）
         assertEquals("203.0.113.10", info.mainIp)
-        assertEquals(683_906_597_847L, info.dataUsedBytes)
+        assertEquals(32_212_254_720L, info.dataUsedBytes)
         assertEquals(1_073_741_824_000L, info.monthlyDataQuotaBytes)
-        assertEquals(1_799_077_290L, info.dataNextResetEpochSeconds)
+        assertEquals(1_767_225_600L, info.dataNextResetEpochSeconds)
         assertEquals(InstanceStatus.RUNNING, info.status)
         // load_average 为原始字符串，不是数字
-        assertEquals("0.11 0.10 0.14 1/203 78947", info.loadAverage)
+        assertEquals("0.42 0.35 0.30 1/150 12345", info.loadAverage)
         // 已用内存 = plan_ram - mem_available_kb * 1024
-        assertEquals(1_073_741_824L - 701_940L * 1024, info.memoryUsedBytes)
+        assertEquals(1_073_741_824L - 512_000L * 1024, info.memoryUsedBytes)
         assertEquals(1_073_741_824L, info.memoryTotalBytes)
         assertEquals(21_474_836_480L, info.diskTotalBytes)
-        assertEquals(4_453_625_856L, info.diskUsedBytes)
+        assertEquals(4_294_967_296L, info.diskUsedBytes)
     }
 
     @Test
@@ -136,7 +136,7 @@ class ServiceInfoMapperTest {
             parse(
                 liveFixture
                     .replace("\"monthly_data_multiplier\": 1", "\"monthly_data_multiplier\": 1.5")
-                    .replace("\"data_counter\": 683906597847", "\"data_counter\": 100")
+                    .replace("\"data_counter\": 32212254720", "\"data_counter\": 100")
                     .replace("\"plan_monthly_data\": 1073741824000", "\"plan_monthly_data\": 200"),
             ).toDomain()
         assertEquals(150L, multiplied.dataUsedBytes)
@@ -152,7 +152,7 @@ class ServiceInfoMapperTest {
     @Test
     fun `可用内存大于总内存时已用内存不为负`() {
         // 防御性：mem_available_kb 异常偏大时 coerceAtLeast(0)
-        val info = parse(liveFixture.replace("\"mem_available_kb\": 701940", "\"mem_available_kb\": 999999999")).toDomain()
+        val info = parse(liveFixture.replace("\"mem_available_kb\": 512000", "\"mem_available_kb\": 999999999")).toDomain()
         assertEquals(0L, info.memoryUsedBytes)
     }
 

@@ -22,8 +22,7 @@ class FormattingTest {
         assertEquals("1.5 KiB", Formatting.formatBytes(1536))
         assertEquals("1.0 MiB", Formatting.formatBytes(1024 * 1024))
         assertEquals("1.0 GiB", Formatting.formatBytes(1024L * 1024 * 1024))
-        // 与真实实例一致的流量数值
-        assertEquals("636.9 GiB", Formatting.formatBytes(683_906_597_847))
+        assertEquals("1.0 TiB", Formatting.formatBytes(1024L * 1024 * 1024 * 1024))
     }
 
     @Test
