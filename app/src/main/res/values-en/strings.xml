@@ -13,6 +13,8 @@
     <string name="detail_hostname">Hostname</string>
     <string name="detail_ip">Main IP</string>
     <string name="detail_veid">VEID</string>
+    <string name="detail_live_mode">Live data</string>
+    <string name="detail_live_mode_helper">Queries the underlying host in real time (up to ~15s). When off, lightweight cached data is used (no status / memory / load).</string>
     <string name="detail_resource_usage">Resource Usage</string>
     <string name="detail_data_usage_format">Data usage: %1$s / %2$s</string>
     <string name="detail_data_reset_format">Next reset: %1$s</string>

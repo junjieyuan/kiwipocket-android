@@ -22,6 +22,8 @@ data class InstanceDetailUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isActionInProgress: Boolean = false,
+    /** 是否使用实时接口（getLiveServiceInfo）；关闭时用轻量缓存接口。 */
+    val isLiveMode: Boolean = false,
     val errorMessage: String? = null,
 )
 
@@ -43,7 +45,7 @@ class InstanceDetailViewModel @Inject constructor(
         refresh()
     }
 
-    fun refresh() {
+    fun refresh(live: Boolean = _uiState.value.isLiveMode) {
         if (instanceId == 0L) return
         viewModelScope.launch {
             _uiState.update {
@@ -53,8 +55,15 @@ class InstanceDetailViewModel @Inject constructor(
                     errorMessage = null,
                 )
             }
-            loadData()
+            loadData(live)
         }
+    }
+
+    /** 切换实时 / 缓存数据模式，并立即按新模式刷新。 */
+    fun setLiveMode(enabled: Boolean) {
+        if (_uiState.value.isLiveMode == enabled) return
+        _uiState.update { it.copy(isLiveMode = enabled) }
+        refresh(live = enabled)
     }
 
     fun performPowerAction(action: PowerAction) {
@@ -63,7 +72,7 @@ class InstanceDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isActionInProgress = true, errorMessage = null) }
             try {
                 vpsControlRepository.performPowerAction(instanceId, action)
-                loadData()
+                loadData(_uiState.value.isLiveMode)
             } catch (e: KiwiVmException) {
                 _uiState.update { it.copy(errorMessage = e.message) }
             } finally {
@@ -72,10 +81,10 @@ class InstanceDetailViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadData() {
+    private suspend fun loadData(live: Boolean) {
         try {
             val instance = instanceRepository.getInstance(instanceId)
-            val info = vpsControlRepository.fetchServiceInfo(instanceId)
+            val info = vpsControlRepository.fetchServiceInfo(instanceId, live)
             _uiState.update {
                 it.copy(
                     instance = instance,

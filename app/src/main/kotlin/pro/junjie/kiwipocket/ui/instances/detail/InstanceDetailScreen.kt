@@ -20,6 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -59,6 +60,7 @@ fun InstanceDetailScreen(
         onBack = onBack,
         onRefresh = viewModel::refresh,
         onPowerAction = viewModel::performPowerAction,
+        onLiveModeChange = viewModel::setLiveMode,
         modifier = modifier,
     )
 }
@@ -70,6 +72,7 @@ internal fun InstanceDetail(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
+    onLiveModeChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -109,8 +112,10 @@ internal fun InstanceDetail(
                         veid = uiState.instance?.veid.orEmpty(),
                         serviceInfo = uiState.serviceInfo,
                         isActionInProgress = uiState.isActionInProgress,
+                        isLiveMode = uiState.isLiveMode,
                         errorMessage = uiState.errorMessage,
                         onPowerAction = { pendingAction = it },
+                        onLiveModeChange = onLiveModeChange,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -135,14 +140,21 @@ private fun DetailContent(
     veid: String,
     serviceInfo: ServiceInfo?,
     isActionInProgress: Boolean,
+    isLiveMode: Boolean,
     errorMessage: String?,
     onPowerAction: (PowerAction) -> Unit,
+    onLiveModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        LiveModeRow(
+            enabled = isLiveMode,
+            onCheckedChange = onLiveModeChange,
+        )
+        HorizontalDivider()
         StatusSection(serviceInfo = serviceInfo, veid = veid)
         HorizontalDivider()
         ResourceUsageSection(serviceInfo = serviceInfo)
@@ -158,6 +170,33 @@ private fun DetailContent(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+    }
+}
+
+/** 实时数据开关：开启后改用 getLiveServiceInfo，可获取运行状态 / 内存 / 负载，但耗时较长。 */
+@Composable
+private fun LiveModeRow(
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.detail_live_mode),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.detail_live_mode_helper),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = enabled, onCheckedChange = onCheckedChange)
     }
 }
 

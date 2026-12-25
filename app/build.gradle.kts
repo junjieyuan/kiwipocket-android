@@ -42,7 +42,9 @@ android {
 
   buildTypes {
     release {
-      isMinifyEnabled = false
+      // R8 代码压缩 + 资源收缩（kotlinx.serialization / Hilt / Room / OkHttp 均自带 consumer rules）
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       if (hasReleaseKeystore) {
         signingConfig = signingConfigs.getByName("release")
