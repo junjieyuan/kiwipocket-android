@@ -66,8 +66,9 @@ jobs:
         run: |
           mkdir -p dist
           suffix=""; [ "$signed" = "true" ] || suffix="-unsigned"
-          cp app/build/outputs/apk/release/app-release.apk \
-             "dist/KiwiPocket-${GITHUB_REF_NAME}${suffix}.apk"
+          # 签名产物为 app-release.apk，未签名产物为 app-release-unsigned.apk
+          APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
+          cp "$APK" "dist/KiwiPocket-${GITHUB_REF_NAME}${suffix}.apk"
 
       - name: Create GitHub Release
         env:
