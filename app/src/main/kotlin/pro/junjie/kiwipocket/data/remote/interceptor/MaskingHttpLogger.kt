@@ -18,7 +18,8 @@ class MaskingHttpLogger @Inject constructor() : HttpLoggingInterceptor.Logger {
         Log.d(TAG, mask(message))
     }
 
-    private fun mask(message: String): String =
+    /** 脱敏逻辑（internal 以便单元测试直接验证，不经过 Android Log）。 */
+    internal fun mask(message: String): String =
         JSON_SECRET_PATTERN.matcher(
             VEID_PATTERN.matcher(API_KEY_PATTERN.matcher(message).replaceAll("api_key=***"))
                 .replaceAll("veid=***"),
