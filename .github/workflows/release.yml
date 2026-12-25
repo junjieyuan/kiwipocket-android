@@ -40,7 +40,7 @@ jobs:
       - name: Validate tag version
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
-          VERSION_NAME=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | sed 's/.*"\([^"]+\)"/\1/')
+          VERSION_NAME=$(awk -F'"' '/versionName/{print $2; exit}' app/build.gradle.kts)
           echo "tag 版本: $TAG_VERSION, versionName: $VERSION_NAME"
           if [ "$TAG_VERSION" != "$VERSION_NAME" ]; then
             echo "::error::tag 版本 ($TAG_VERSION) 与 versionName ($VERSION_NAME) 不一致，请同步 app/build.gradle.kts 后重新打 tag"
