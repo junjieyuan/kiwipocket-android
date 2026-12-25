@@ -36,8 +36,18 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # 可选签名：配置 KEYSTORE_BASE64 / KEYSTORE_STORE_PASSWORD / KEYSTORE_KEY_ALIAS / KEYSTORE_KEY_PASSWORD
-      # 四个 secrets 后产出正式签名包；未配置则回退为未签名构建（app/build.gradle.kts 的既有逻辑）
+      # 版本门禁：tag 去掉 v 前缀后必须与 app/build.gradle.kts 的 versionName 一致
+      - name: Validate tag version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          VERSION_NAME=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | sed 's/.*"\([^"]+\)"/\1/')
+          echo "tag 版本: $TAG_VERSION, versionName: $VERSION_NAME"
+          if [ "$TAG_VERSION" != "$VERSION_NAME" ]; then
+            echo "::error::tag 版本 ($TAG_VERSION) 与 versionName ($VERSION_NAME) 不一致，请同步 app/build.gradle.kts 后重新打 tag"
+            exit 1
+          fi
+
+      # 签名必需：release 必须发布签名包，未配置 secrets 直接失败
       - name: Setup release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -45,19 +55,17 @@ jobs:
           KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
           KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-            {
-              echo "keystore.path=release.keystore"
-              echo "keystore.storePassword=$KEYSTORE_STORE_PASSWORD"
-              echo "keystore.keyAlias=$KEYSTORE_KEY_ALIAS"
-              echo "keystore.keyPassword=$KEYSTORE_KEY_PASSWORD"
-            } >> local.properties
-            echo "signed=true" >> "$GITHUB_ENV"
-          else
-            echo "未配置签名 secrets，构建未签名 release APK"
-            echo "signed=false" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::缺少签名 secrets（KEYSTORE_BASE64 / KEYSTORE_STORE_PASSWORD / KEYSTORE_KEY_ALIAS / KEYSTORE_KEY_PASSWORD），release 必须签名发布"
+            exit 1
           fi
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          {
+            echo "keystore.path=release.keystore"
+            echo "keystore.storePassword=$KEYSTORE_STORE_PASSWORD"
+            echo "keystore.keyAlias=$KEYSTORE_KEY_ALIAS"
+            echo "keystore.keyPassword=$KEYSTORE_KEY_PASSWORD"
+          } >> local.properties
 
       - name: Assemble release
         run: ./gradlew assembleRelease --stacktrace
@@ -65,10 +73,8 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p dist
-          suffix=""; [ "$signed" = "true" ] || suffix="-unsigned"
-          # 签名产物为 app-release.apk，未签名产物为 app-release-unsigned.apk
-          APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
-          cp "$APK" "dist/KiwiPocket-${GITHUB_REF_NAME}${suffix}.apk"
+          cp app/build/outputs/apk/release/app-release.apk \
+             "dist/KiwiPocket-${GITHUB_REF_NAME}.apk"
 
       - name: Create GitHub Release
         env:
