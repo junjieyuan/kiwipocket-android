@@ -18,6 +18,7 @@ import org.junit.Test
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
@@ -119,12 +120,12 @@ class InstanceDetailViewModelTest {
         runTest {
             val repo =
                 FakeVpsControlRepository(
-                    serviceInfo = ServiceInfo(status = InstanceStatus.RUNNING, loadAverage = "0.1 0.1 0.1"),
+                    serviceInfo = ServiceInfo(status = InstanceStatus.RUNNING, loadAverage = LoadAverage(0.1f, 0.1f, 0.1f)),
                 )
             val vm = InstanceDetailViewModel(FakeInstanceRepository(testInstance), repo)
             vm.bind(1)
             assertEquals(InstanceStatus.RUNNING, vm.uiState.value.serviceInfo?.status)
-            assertEquals("0.1 0.1 0.1", vm.uiState.value.serviceInfo?.loadAverage)
+            assertEquals(LoadAverage(0.1f, 0.1f, 0.1f), vm.uiState.value.serviceInfo?.loadAverage)
         }
 
     @Test

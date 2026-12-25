@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 
 /**
  * [ServiceInfoDto.toDomain] 映射逻辑测试。
@@ -87,8 +88,8 @@ class ServiceInfoMapperTest {
         assertEquals(1_073_741_824_000L, info.monthlyDataQuotaBytes)
         assertEquals(1_767_225_600L, info.dataNextResetEpochSeconds)
         assertEquals(InstanceStatus.RUNNING, info.status)
-        // load_average 为原始字符串，不是数字
-        assertEquals("0.42 0.35 0.30 1/150 12345", info.loadAverage)
+        // load_average 解析为结构化负载均值（丢弃末尾的进程数 / PID 字段）
+        assertEquals(LoadAverage(0.42f, 0.35f, 0.30f), info.loadAverage)
         // 已用内存 = plan_ram - mem_available_kb * 1024
         assertEquals(1_073_741_824L - 512_000L * 1024, info.memoryUsedBytes)
         assertEquals(1_073_741_824L, info.memoryTotalBytes)
@@ -106,6 +107,18 @@ class ServiceInfoMapperTest {
         // 基础响应仍有磁盘配额与内存总量
         assertEquals(4_294_967_296L, info.diskTotalBytes)
         assertEquals(155_189_248L, info.memoryTotalBytes)
+    }
+
+    @Test
+    fun `负载字符串无有效数值时解析为 null`() {
+        assertNull(ServiceInfoDto(loadAverage = "n/a").toDomain().loadAverage)
+        assertNull(ServiceInfoDto(loadAverage = "").toDomain().loadAverage)
+        assertNull(ServiceInfoDto(loadAverage = null).toDomain().loadAverage)
+        // 部分字段有效时保留有效部分
+        assertEquals(
+            LoadAverage(0.42f, null, null),
+            ServiceInfoDto(loadAverage = "0.42 abc").toDomain().loadAverage,
+        )
     }
 
     @Test

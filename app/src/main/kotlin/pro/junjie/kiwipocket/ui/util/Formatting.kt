@@ -1,5 +1,6 @@
 package pro.junjie.kiwipocket.ui.util
 
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,4 +35,11 @@ object Formatting {
         if (used == null || quota == null || quota <= 0) return null
         return (used.toDouble() / quota.toDouble()).coerceIn(0.0, 1.0).toFloat()
     }
+
+    /** 将负载均值格式化为「1 分钟 / 5 分钟 / 15 分钟」，缺失字段显示占位符。 */
+    fun formatLoadAverage(load: LoadAverage): String =
+        listOf(load.load1, load.load5, load.load15)
+            .joinToString(" / ") { value ->
+                value?.let { String.format(Locale.getDefault(), "%.2f", it) } ?: "—"
+            }
 }

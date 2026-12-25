@@ -2,6 +2,7 @@ package pro.junjie.kiwipocket.data.remote.mapper
 
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 
 /** 将网络 DTO 映射为领域模型。 */
@@ -20,7 +21,8 @@ fun ServiceInfoDto.toDomain(): ServiceInfo {
         dataUsedBytes = applyDataMultiplier(dataCounter),
         monthlyDataQuotaBytes = applyDataMultiplier(planMonthlyData),
         dataNextResetEpochSeconds = dataNextReset,
-        loadAverage = loadAverage,
+        // loadavg 字符串解析为结构化负载均值（丢弃末尾的进程数 / PID 字段）
+        loadAverage = LoadAverage.parse(loadAverage),
         memoryTotalBytes = planRam,
         memoryUsedBytes = memoryUsedBytes,
         diskTotalBytes = planDisk,

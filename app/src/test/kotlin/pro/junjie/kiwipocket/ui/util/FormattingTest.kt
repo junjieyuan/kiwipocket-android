@@ -3,6 +3,7 @@ package pro.junjie.kiwipocket.ui.util
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import pro.junjie.kiwipocket.domain.model.LoadAverage
 import java.util.Calendar
 
 /** [Formatting] 纯函数测试。 */
@@ -65,5 +66,20 @@ class FormattingTest {
         assertEquals(0.0f, Formatting.usageRatio(0, 100)!!, 0.0001f)
         // 超出配额时封顶为 1.0
         assertEquals(1.0f, Formatting.usageRatio(150, 100)!!, 0.0001f)
+    }
+
+    @Test
+    fun `formatLoadAverage 按 1_5_15 分钟格式展示`() {
+        assertEquals(
+            "0.42 / 0.35 / 0.30",
+            Formatting.formatLoadAverage(LoadAverage(0.42f, 0.35f, 0.30f)),
+        )
+        // 缺失字段显示占位符
+        assertEquals("— / 0.35 / —", Formatting.formatLoadAverage(LoadAverage(null, 0.35f, null)))
+        // 负载可以超过 1（多核机器上甚至远超核心数），不做封顶
+        assertEquals(
+            "12.50 / 8.33 / 7.01",
+            Formatting.formatLoadAverage(LoadAverage(12.5f, 8.33f, 7.01f)),
+        )
     }
 }
