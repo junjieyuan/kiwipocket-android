@@ -1,8 +1,10 @@
 package pro.junjie.kiwipocket
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import pro.junjie.kiwipocket.ui.instances.add.AddInstanceScreen
 import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
@@ -16,6 +18,14 @@ fun MainNavigation() {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
+        entryDecorators =
+            listOf(
+                // 场景与保存状态恢复的默认装饰器
+                rememberSaveableStateHolderNavEntryDecorator(),
+                // 为每个 NavEntry 提供独立的 ViewModelStore，
+                // 避免 hiltViewModel() 回退到 Activity 级共享实例（曾导致添加页残留编辑状态）
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
         entryProvider =
             entryProvider {
                 entry<InstanceList> {
