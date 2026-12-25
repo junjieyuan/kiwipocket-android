@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -5,6 +7,15 @@ plugins {
   alias(libs.plugins.ksp)
   alias(libs.plugins.hilt)
 }
+
+// 本机签名配置（keystore 路径与口令），由 local.properties 注入，不入库（AGENTS.md 安全要求）。
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+val releaseKeystoreFile = localProperties.getProperty("keystore.path")?.let { rootProject.file(it) }
+val hasReleaseKeystore = releaseKeystoreFile != null && releaseKeystoreFile.exists()
 
 android {
   namespace = "pro.junjie.kiwipocket"
@@ -17,10 +28,25 @@ android {
     versionName = "1.0"
   }
 
+  signingConfigs {
+    // 仅在 local.properties 配置了可用 keystore 时生效；未配置的机器（如 CI）回退为未签名构建。
+    if (hasReleaseKeystore) {
+      create("release") {
+        storeFile = releaseKeystoreFile
+        storePassword = localProperties.getProperty("keystore.storePassword")
+        keyAlias = localProperties.getProperty("keystore.keyAlias")
+        keyPassword = localProperties.getProperty("keystore.keyPassword")
+      }
+    }
+  }
+
   buildTypes {
     release {
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      if (hasReleaseKeystore) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
   }
   compileOptions {

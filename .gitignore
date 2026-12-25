@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release 签名密钥与口令（绝不提交版本库，见 AGENTS.md 安全要求）
+keystore/
+*.jks
+*.keystore
