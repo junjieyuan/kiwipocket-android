@@ -39,8 +39,6 @@ class ReinstallViewModelTest {
         override suspend fun performPowerAction(instanceId: Long, action: PowerAction) =
             throw UnsupportedOperationException()
 
-        override suspend fun forceStop(instanceId: Long) = throw UnsupportedOperationException()
-
         override suspend fun fetchAvailableOs(instanceId: Long): AvailableOsInfo {
             loadError?.let { throw it }
             return availableOs

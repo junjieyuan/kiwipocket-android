@@ -51,18 +51,8 @@ class DefaultVpsControlRepository @Inject constructor(
                     PowerAction.START -> kiwiVmApi.start(veid, apiKey)
                     PowerAction.STOP -> kiwiVmApi.stop(veid, apiKey)
                     PowerAction.RESTART -> kiwiVmApi.restart(veid, apiKey)
+                    PowerAction.KILL -> kiwiVmApi.kill(veid, apiKey)
                 }
-            } catch (e: IOException) {
-                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
-            }
-        parseBody(body, PowerActionDto.serializer())
-    }
-
-    override suspend fun forceStop(instanceId: Long) {
-        val (veid, apiKey) = requireCredentials(instanceId)
-        val body =
-            try {
-                kiwiVmApi.kill(veid, apiKey)
             } catch (e: IOException) {
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }

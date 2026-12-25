@@ -53,12 +53,13 @@ interface KiwiVmApi {
         @Field("api_key") apiKey: String,
     ): ResponseBody
 
-    // ---------- 以下为预留接口（已按官方文档定义，尚未接入 UI） ----------
+    // ---------- 以下为产品范围扩展接口 ----------
 
     /**
      * 强制关机（kill）。
      *
      * 仅用于实例卡死、无法正常 stop 的场景，未保存数据会丢失，调用前需用户明确确认。
+     * 已经由 PowerAction.KILL 接入电源操作区。
      */
     @FormUrlEncoded
     @POST("v1/kill")

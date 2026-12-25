@@ -5,4 +5,7 @@ enum class PowerAction {
     START,
     STOP,
     RESTART,
+
+    /** 强制关机（kill）：仅限实例卡死时使用，未保存数据会丢失。 */
+    KILL,
 }

@@ -19,15 +19,10 @@ interface VpsControlRepository {
      */
     suspend fun fetchServiceInfo(instanceId: Long, live: Boolean = false): ServiceInfo
 
-    /** 执行电源操作（启动 / 停止 / 重启）。 */
+    /** 执行电源操作（启动 / 停止 / 重启 / 强制关机）。 */
     suspend fun performPowerAction(instanceId: Long, action: PowerAction)
 
     // ---------- 以下为预留接口（尚未接入 UI） ----------
-
-    /**
-     * 强制关机（kill）。仅用于实例卡死无法 stop 的场景，未保存数据会丢失。
-     */
-    suspend fun forceStop(instanceId: Long)
 
     /** 获取可用操作系统列表。 */
     suspend fun fetchAvailableOs(instanceId: Long): AvailableOsInfo

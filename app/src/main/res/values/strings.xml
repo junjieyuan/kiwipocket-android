@@ -36,6 +36,9 @@
     <string name="reinstall_ssh_port_format">SSH 端口：%1$s</string>
     <string name="reinstall_notification_email_format">通知邮箱：%1$s</string>
     <string name="detail_action_in_progress">操作执行中…</string>
+    <string name="action_force_stop">强制关机</string>
+    <string name="confirm_kill_title">确认强制关机</string>
+    <string name="confirm_kill_message">强制关机仅在实例卡死时使用，未保存的数据将会丢失。确定强制关机吗？</string>
 
     <!-- 运行状态 -->
     <string name="status_running">运行中</string>

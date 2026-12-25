@@ -16,6 +16,7 @@ import pro.junjie.kiwipocket.data.local.db.InstanceEntity
 import pro.junjie.kiwipocket.data.remote.api.KiwiVmApi
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.PowerAction
 import java.io.IOException
 
 /**
@@ -64,6 +65,9 @@ class DefaultVpsControlRepositoryTest {
         var lastOs: String? = null
         var getServiceInfoCalls = 0
         var getLiveServiceInfoCalls = 0
+        var startCalls = 0
+        var stopCalls = 0
+        var restartCalls = 0
         var killCalls = 0
         var getAvailableOSCalls = 0
         var reinstallOSCalls = 0
@@ -97,16 +101,19 @@ class DefaultVpsControlRepositoryTest {
         }
 
         override suspend fun start(veid: String, apiKey: String): ResponseBody {
+            startCalls++
             record(veid, apiKey)
             return respond(powerResponse)
         }
 
         override suspend fun stop(veid: String, apiKey: String): ResponseBody {
+            stopCalls++
             record(veid, apiKey)
             return respond(powerResponse)
         }
 
         override suspend fun restart(veid: String, apiKey: String): ResponseBody {
+            restartCalls++
             record(veid, apiKey)
             return respond(powerResponse)
         }
@@ -249,13 +256,32 @@ class DefaultVpsControlRepositoryTest {
     }
 
     @Test
-    fun `forceStop 调用 kill 接口`() =
+    fun `performPowerAction 将各操作路由到对应接口`() =
         runTest {
             val api = FakeKiwiVmApi()
-            repository(api = api).forceStop(instanceId = 1)
+            val repo = repository(api = api)
+            repo.performPowerAction(instanceId = 1, action = PowerAction.START)
+            repo.performPowerAction(instanceId = 1, action = PowerAction.STOP)
+            repo.performPowerAction(instanceId = 1, action = PowerAction.RESTART)
+            repo.performPowerAction(instanceId = 1, action = PowerAction.KILL)
+            assertEquals(1, api.startCalls)
+            assertEquals(1, api.stopCalls)
+            assertEquals(1, api.restartCalls)
             assertEquals(1, api.killCalls)
+            // 凭证正确解密后传递
             assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
         }
+
+    @Test
+    fun `电源操作服务端报错时抛出异常`() {
+        val api = FakeKiwiVmApi().apply { powerResponse = """{"error":300,"message":"Instance not running"}""" }
+        val (_, e) = runAndCatch {
+            repository(api = api).performPowerAction(instanceId = 1, action = PowerAction.KILL)
+        }
+        assertTrue(e is KiwiVmException)
+        assertEquals(300, (e as KiwiVmException).errorCode)
+    }
 
     @Test
     fun `fetchAvailableOs 正确映射 installed 与 templates`() =
@@ -299,10 +325,4 @@ class DefaultVpsControlRepositoryTest {
         assertTrue(e.message!!.contains("Invalid OS template"))
     }
 
-    @Test
-    fun `电源操作正常返回不抛异常`() =
-        runTest {
-            val repo = repository()
-            repo.performPowerAction(1, pro.junjie.kiwipocket.domain.model.PowerAction.RESTART)
-        }
 }

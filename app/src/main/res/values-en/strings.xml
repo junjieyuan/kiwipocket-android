@@ -35,6 +35,9 @@
     <string name="reinstall_ssh_port_format">SSH port: %1$s</string>
     <string name="reinstall_notification_email_format">Notification email: %1$s</string>
     <string name="detail_action_in_progress">Action in progress…</string>
+    <string name="action_force_stop">Force Stop</string>
+    <string name="confirm_kill_title">Confirm Force Stop</string>
+    <string name="confirm_kill_message">Force stop should only be used when the instance is stuck; unsaved data will be lost. Force stop?</string>
 
     <!-- Status -->
     <string name="status_running">Running</string>

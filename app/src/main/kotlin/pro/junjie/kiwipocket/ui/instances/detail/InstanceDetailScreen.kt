@@ -363,6 +363,17 @@ private fun PowerActionSection(
                 Text(stringResource(R.string.action_restart))
             }
         }
+        // 强制关机：危险操作，错误色 + 更重的确认文案，仅限实例卡死时使用
+        TextButton(
+            onClick = { onPowerAction(PowerAction.KILL) },
+            enabled = !isActionInProgress,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.action_force_stop),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         if (isActionInProgress) {
             Text(
                 text = stringResource(R.string.detail_action_in_progress),
@@ -386,6 +397,8 @@ private fun PowerActionConfirmDialog(
             stringResource(R.string.confirm_stop_title) to stringResource(R.string.confirm_stop_message)
         PowerAction.RESTART ->
             stringResource(R.string.confirm_restart_title) to stringResource(R.string.confirm_restart_message)
+        PowerAction.KILL ->
+            stringResource(R.string.confirm_kill_title) to stringResource(R.string.confirm_kill_message)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
