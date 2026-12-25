@@ -5,14 +5,41 @@ import pro.junjie.kiwipocket.domain.model.InstanceStatus
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 
 /** 将网络 DTO 映射为领域模型。 */
-fun ServiceInfoDto.toDomain(): ServiceInfo = ServiceInfo(
-    hostname = hostname,
-    vmType = vmType,
-    mainIp = mainIp,
-    dataUsedBytes = dataCounter,
-    monthlyDataQuotaBytes = planMonthlyData,
-    dataNextResetEpochSeconds = dataNextReset,
-    loadAverage = loadAverage,
-    // TODO(verify)：真实响应中的运行状态字段确认后，在此推导 RUNNING / STOPPED
-    status = InstanceStatus.UNKNOWN,
-)
+fun ServiceInfoDto.toDomain(): ServiceInfo {
+    // 已用内存 = 总内存（plan_ram，字节） - 可用内存（mem_available_kb），两者均来自实时接口。
+    val memoryUsedBytes =
+        planRam?.let { total ->
+            memAvailableKb?.let { available -> (total - available * 1024).coerceAtLeast(0) }
+        }
+    return ServiceInfo(
+        hostname = hostname,
+        vmType = vmType,
+        // 真实响应无 main_ip 字段，主 IP 为 ip_addresses 首项。
+        mainIp = ipAddresses.firstOrNull(),
+        // 官方文档：data_counter / plan_monthly_data 需乘以 monthly_data_multiplier。
+        dataUsedBytes = applyDataMultiplier(dataCounter),
+        monthlyDataQuotaBytes = applyDataMultiplier(planMonthlyData),
+        dataNextResetEpochSeconds = dataNextReset,
+        loadAverage = loadAverage,
+        memoryTotalBytes = planRam,
+        memoryUsedBytes = memoryUsedBytes,
+        diskTotalBytes = planDisk,
+        diskUsedBytes = veUsedDiskSpaceB,
+        // 被暂停 / 存在违规时优先展示 SUSPENDED；否则按 ve_status 判断。
+        // 文档取值为 Starting / Running / Stopped，线上实测为小写；大小写不敏感匹配，
+        // "starting" 及非实时接口的 null 均归为 UNKNOWN。
+        status =
+            when {
+                suspended || policyViolation -> InstanceStatus.SUSPENDED
+                veStatus.equals("running", ignoreCase = true) -> InstanceStatus.RUNNING
+                veStatus.equals("stopped", ignoreCase = true) -> InstanceStatus.STOPPED
+                else -> InstanceStatus.UNKNOWN
+            },
+    )
+}
+
+/** 按 monthly_data_multiplier（缺省 1.0）换算流量字节数。 */
+private fun ServiceInfoDto.applyDataMultiplier(value: Long?): Long? {
+    val multiplier = monthlyDataMultiplier ?: 1.0
+    return value?.let { (it * multiplier).toLong() }
+}

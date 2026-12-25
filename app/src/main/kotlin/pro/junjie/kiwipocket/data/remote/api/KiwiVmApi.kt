@@ -52,4 +52,39 @@ interface KiwiVmApi {
         @Field("veid") veid: String,
         @Field("api_key") apiKey: String,
     ): ResponseBody
+
+    // ---------- 以下为预留接口（已按官方文档定义，尚未接入 UI） ----------
+
+    /**
+     * 强制关机（kill）。
+     *
+     * 仅用于实例卡死、无法正常 stop 的场景，未保存数据会丢失，调用前需用户明确确认。
+     */
+    @FormUrlEncoded
+    @POST("v1/kill")
+    suspend fun kill(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 获取可用操作系统列表（installed + templates）。 */
+    @FormUrlEncoded
+    @POST("v1/getAvailableOS")
+    suspend fun getAvailableOS(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /**
+     * 重装操作系统。`os` 需来自 getAvailableOS 返回的模板列表。
+     *
+     * 响应中的 `rootPassword` 为敏感凭证，严禁写入日志（见 MaskingHttpLogger）。
+     */
+    @FormUrlEncoded
+    @POST("v1/reinstallOS")
+    suspend fun reinstallOS(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("os") os: String,
+    ): ResponseBody
 }

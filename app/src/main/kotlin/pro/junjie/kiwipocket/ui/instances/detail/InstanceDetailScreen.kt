@@ -44,7 +44,6 @@ import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.VpsInstance
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 import pro.junjie.kiwipocket.ui.util.Formatting
-import java.util.Locale
 
 @Composable
 fun InstanceDetailScreen(
@@ -204,8 +203,26 @@ private fun ResourceUsageSection(serviceInfo: ServiceInfo?, modifier: Modifier =
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val memUsed = serviceInfo?.memoryUsedBytes
+        val memTotal = serviceInfo?.memoryTotalBytes
+        if (memUsed != null || memTotal != null) {
+            Text(
+                text = stringResource(
+                    R.string.detail_memory_usage_format,
+                    Formatting.formatBytes(memUsed),
+                    Formatting.formatBytes(memTotal),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Formatting.usageRatio(memUsed, memTotal)?.let { ratio ->
+                LinearProgressIndicator(
+                    progress = { ratio },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
         serviceInfo?.loadAverage?.let {
-            InfoRow(stringResource(R.string.detail_load_average), String.format(Locale.getDefault(), "%.2f", it))
+            InfoRow(stringResource(R.string.detail_load_average), it)
         }
     }
 }
@@ -304,6 +321,7 @@ private fun ErrorState(message: String, modifier: Modifier = Modifier) {
 private fun statusLabel(status: InstanceStatus?): String = when (status) {
     InstanceStatus.RUNNING -> stringResource(R.string.status_running)
     InstanceStatus.STOPPED -> stringResource(R.string.status_stopped)
+    InstanceStatus.SUSPENDED -> stringResource(R.string.status_suspended)
     else -> stringResource(R.string.status_unknown)
 }
 
@@ -323,7 +341,9 @@ private fun InstanceDetailPreview() {
                     dataUsedBytes = 32_212_254_720,
                     monthlyDataQuotaBytes = 1_073_741_824_000,
                     dataNextResetEpochSeconds = 1_767_225_600,
-                    loadAverage = 0.42,
+                    loadAverage = "0.42 0.35 0.30 1/203 78947",
+                    memoryTotalBytes = 1_073_741_824,
+                    memoryUsedBytes = 402_653_184,
                     status = InstanceStatus.RUNNING,
                 ),
                 isLoading = false,

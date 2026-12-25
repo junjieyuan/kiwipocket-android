@@ -16,6 +16,7 @@
     <string name="detail_resource_usage">Resource Usage</string>
     <string name="detail_data_usage_format">Data usage: %1$s / %2$s</string>
     <string name="detail_data_reset_format">Next reset: %1$s</string>
+    <string name="detail_memory_usage_format">Memory usage: %1$s / %2$s</string>
     <string name="detail_load_average">Load Average</string>
     <string name="detail_power_actions">Power Actions</string>
     <string name="detail_action_in_progress">Action in progress…</string>
@@ -23,6 +24,7 @@
     <!-- Status -->
     <string name="status_running">Running</string>
     <string name="status_stopped">Stopped</string>
+    <string name="status_suspended">Suspended</string>
     <string name="status_unknown">Unknown</string>
 
     <!-- Power action confirmation -->

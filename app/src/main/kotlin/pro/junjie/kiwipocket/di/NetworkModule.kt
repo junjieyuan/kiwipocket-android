@@ -12,6 +12,7 @@ import pro.junjie.kiwipocket.data.remote.api.KiwiVmApi
 import pro.junjie.kiwipocket.data.remote.interceptor.MockKiwiVmInterceptor
 import pro.junjie.kiwipocket.data.remote.interceptor.MaskingHttpLogger
 import retrofit2.Retrofit
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -40,6 +41,9 @@ object NetworkModule {
                     else HttpLoggingInterceptor.Level.BASIC
             }
         return OkHttpClient.Builder()
+            // 官方文档：getLiveServiceInfo 可能耗时最长 15 秒，OkHttp 默认 10 秒读超时会不够。
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(mockInterceptor)
             .addInterceptor(loggingInterceptor)
             .build()

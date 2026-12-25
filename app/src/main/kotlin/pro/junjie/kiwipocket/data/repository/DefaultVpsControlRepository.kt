@@ -7,12 +7,16 @@ import okhttp3.ResponseBody
 import pro.junjie.kiwipocket.data.local.crypto.CredentialCipher
 import pro.junjie.kiwipocket.data.local.db.InstanceDao
 import pro.junjie.kiwipocket.data.remote.api.KiwiVmApi
+import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.KiwiVmResponse
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
+import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.KiwiVmException
+import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
+import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
 import java.io.IOException
@@ -52,6 +56,46 @@ class DefaultVpsControlRepository @Inject constructor(
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
         parseBody(body, PowerActionDto.serializer())
+    }
+
+    override suspend fun forceStop(instanceId: Long) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.kill(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, PowerActionDto.serializer())
+    }
+
+    override suspend fun fetchAvailableOs(instanceId: Long): AvailableOsInfo {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getAvailableOS(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        val dto = parseBody(body, AvailableOsDto.serializer())
+        return AvailableOsInfo(installed = dto.installed, templates = dto.templates)
+    }
+
+    override suspend fun reinstallOs(instanceId: Long, os: String): ReinstallResult {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.reinstallOS(veid, apiKey, os)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // rootPassword 为敏感凭证：仅放入返回值由 UI 一次性展示，不记日志、不持久化。
+        val dto = parseBody(body, ReinstallOsDto.serializer())
+        return ReinstallResult(
+            rootPassword = dto.rootPassword,
+            sshPort = dto.sshPort,
+            notificationEmail = dto.notificationEmail,
+        )
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */

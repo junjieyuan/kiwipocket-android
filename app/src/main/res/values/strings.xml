@@ -17,6 +17,7 @@
     <string name="detail_resource_usage">资源用量</string>
     <string name="detail_data_usage_format">流量用量：%1$s / %2$s</string>
     <string name="detail_data_reset_format">下次重置：%1$s</string>
+    <string name="detail_memory_usage_format">内存用量：%1$s / %2$s</string>
     <string name="detail_load_average">负载均值</string>
     <string name="detail_power_actions">电源操作</string>
     <string name="detail_action_in_progress">操作执行中…</string>
@@ -24,6 +25,7 @@
     <!-- 运行状态 -->
     <string name="status_running">运行中</string>
     <string name="status_stopped">已停止</string>
+    <string name="status_suspended">已暂停</string>
     <string name="status_unknown">未知</string>
 
     <!-- 电源操作确认 -->
