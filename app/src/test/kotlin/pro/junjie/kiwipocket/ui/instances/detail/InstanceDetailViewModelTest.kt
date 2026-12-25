@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -51,6 +52,8 @@ class InstanceDetailViewModelTest {
     private class FakeVpsControlRepository(
         val serviceInfo: ServiceInfo = ServiceInfo(),
         val loadError: KiwiVmException? = null,
+        /** 仅实时调用（live=true）失败，用于验证缓存兜底。 */
+        val liveError: KiwiVmException? = null,
         val powerError: KiwiVmException? = null,
     ) : VpsControlRepository {
         /** 每次 fetchServiceInfo 调用的 live 参数序列。 */
@@ -60,6 +63,7 @@ class InstanceDetailViewModelTest {
         override suspend fun fetchServiceInfo(instanceId: Long, live: Boolean): ServiceInfo {
             liveFlags.add(live)
             loadError?.let { throw it }
+            if (live && liveError != null) throw liveError
             return serviceInfo
         }
 
@@ -93,8 +97,10 @@ class InstanceDetailViewModelTest {
             assertFalse(state.isLoading)
             assertEquals(testInstance, state.instance)
             assertNull(state.errorMessage)
-            // 默认走基础接口
-            assertEquals(listOf(false), repo.liveFlags)
+            // 先缓存后实时，后台自动查实时
+            assertEquals(listOf(false, true), repo.liveFlags)
+            assertNotNull(state.cachedInfo)
+            assertNotNull(state.liveInfo)
         }
 
     @Test
@@ -104,11 +110,12 @@ class InstanceDetailViewModelTest {
             val vm = InstanceDetailViewModel(FakeInstanceRepository(testInstance), repo)
             vm.bind(1)
             vm.bind(1)
-            assertEquals(1, repo.liveFlags.size)
+            // 一次 bind = 缓存 + 实时各一次
+            assertEquals(2, repo.liveFlags.size)
         }
 
     @Test
-    fun `开启实时模式后按 live 参数刷新`() =
+    fun `实时数据到达后覆盖缓存字段`() =
         runTest {
             val repo =
                 FakeVpsControlRepository(
@@ -116,21 +123,36 @@ class InstanceDetailViewModelTest {
                 )
             val vm = InstanceDetailViewModel(FakeInstanceRepository(testInstance), repo)
             vm.bind(1)
-            vm.setLiveMode(true)
-            assertTrue(vm.uiState.value.isLiveMode)
             assertEquals(InstanceStatus.RUNNING, vm.uiState.value.serviceInfo?.status)
-            assertEquals(listOf(false, true), repo.liveFlags)
+            assertEquals("0.1 0.1 0.1", vm.uiState.value.serviceInfo?.loadAverage)
         }
 
     @Test
-    fun `切换到相同模式不触发刷新`() =
+    fun `实时失败时保留缓存数据并提示`() =
         runTest {
-            val repo = FakeVpsControlRepository()
+            val repo =
+                FakeVpsControlRepository(
+                    serviceInfo = ServiceInfo(dataUsedBytes = 1024),
+                    liveError = KiwiVmException(null, "实时查询超时"),
+                )
             val vm = InstanceDetailViewModel(FakeInstanceRepository(testInstance), repo)
             vm.bind(1)
-            vm.setLiveMode(false)
-            assertEquals(1, repo.liveFlags.size)
+            val state = vm.uiState.value
+            // 缓存数据仍在，实时失败仅提示不报错
+            assertEquals(1024L, state.serviceInfo?.dataUsedBytes)
+            assertNull(state.liveInfo)
+            assertEquals("实时查询超时", state.liveError)
+            assertNull(state.errorMessage)
+            assertFalse(state.isLiveLoading)
         }
+
+    @Test
+    fun `mergeServiceInfo 实时状态 UNKNOWN 时回退缓存`() {
+        val cached = ServiceInfo(status = InstanceStatus.STOPPED)
+        val live = ServiceInfo(status = InstanceStatus.UNKNOWN)
+        assertEquals(InstanceStatus.STOPPED, mergeServiceInfo(cached, live)?.status)
+        assertEquals(cached, mergeServiceInfo(cached, null))
+    }
 
     @Test
     fun `电源操作后按当前模式重新加载`() =
@@ -140,8 +162,8 @@ class InstanceDetailViewModelTest {
             vm.bind(1)
             vm.performPowerAction(PowerAction.RESTART)
             assertEquals(listOf(PowerAction.RESTART), repo.powerActions)
-            // bind + 操作后重载 = 2 次
-            assertEquals(2, repo.liveFlags.size)
+            // bind（缓存+实时）+ 操作后重载（缓存+实时）= 4 次
+            assertEquals(4, repo.liveFlags.size)
             assertFalse(vm.uiState.value.isActionInProgress)
             assertNull(vm.uiState.value.errorMessage)
         }
