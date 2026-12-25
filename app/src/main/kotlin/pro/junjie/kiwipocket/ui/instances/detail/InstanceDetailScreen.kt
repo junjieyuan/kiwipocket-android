@@ -431,9 +431,22 @@ private fun StatusSection(
             } else {
                 statusLabel(serviceInfo?.status)
             }
-        InfoRow(stringResource(R.string.detail_status), statusText)
         if (statusText == null) {
-            SkeletonPlaceholder(Modifier.width(64.dp))
+            // 骨架值与标签同行显示，避免加载前后行数变化导致内容跳动
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.detail_status),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkeletonPlaceholder(Modifier.width(64.dp), height = 14.dp)
+            }
+        } else {
+            InfoRow(stringResource(R.string.detail_status), statusText)
         }
         serviceInfo?.hostname?.let { InfoRow(stringResource(R.string.detail_hostname), it) }
         serviceInfo?.mainIp?.let { InfoRow(stringResource(R.string.detail_ip), it) }
@@ -523,9 +536,19 @@ private fun ResourceUsageSection(
             // 解析后的 1/5/15 分钟负载均值，而非原始 loadavg 字符串
             InfoRow(stringResource(R.string.detail_load_average), Formatting.formatLoadAverage(load))
         } else if (isServiceInfoLoading) {
-            // 负载仅实时接口有值，加载期间显示骨架屏
-            InfoRow(stringResource(R.string.detail_load_average), null)
-            SkeletonPlaceholder(Modifier.fillMaxWidth(0.3f))
+            // 负载仅实时接口有值，加载期间骨架值与标签同行显示，避免加载前后行数变化
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.detail_load_average),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SkeletonPlaceholder(Modifier.weight(0.3f), height = 14.dp)
+            }
         }
     }
 }
