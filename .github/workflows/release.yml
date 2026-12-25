@@ -1,0 +1,78 @@
+name: Release
+
+# 推送 v 开头的 tag 时发布（推荐 SemVer：v1.0.0 / v1.1.0-beta.1）
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 与 CI 工作流一致：SDK 37 采用新命名（android-37.x）
+      - name: Install Android SDK platform
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.1" "build-tools;37.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # 可选签名：配置 KEYSTORE_BASE64 / KEYSTORE_STORE_PASSWORD / KEYSTORE_KEY_ALIAS / KEYSTORE_KEY_PASSWORD
+      # 四个 secrets 后产出正式签名包；未配置则回退为未签名构建（app/build.gradle.kts 的既有逻辑）
+      - name: Setup release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            {
+              echo "keystore.path=release.keystore"
+              echo "keystore.storePassword=$KEYSTORE_STORE_PASSWORD"
+              echo "keystore.keyAlias=$KEYSTORE_KEY_ALIAS"
+              echo "keystore.keyPassword=$KEYSTORE_KEY_PASSWORD"
+            } >> local.properties
+            echo "signed=true" >> "$GITHUB_ENV"
+          else
+            echo "未配置签名 secrets，构建未签名 release APK"
+            echo "signed=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Assemble release
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          suffix=""; [ "$signed" = "true" ] || suffix="-unsigned"
+          cp app/build/outputs/apk/release/app-release.apk \
+             "dist/KiwiPocket-${GITHUB_REF_NAME}${suffix}.apk"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.apk \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
