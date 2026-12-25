@@ -26,5 +26,4 @@ AI 编码代理与协作者请先阅读本文。
   - 必须安全存储（Android Keystore + 加密的 DataStore），禁止明文日志输出；
   - 不得硬编码在源码或提交到版本库，使用 `local.properties` / Gradle secrets / 环境变量注入，并加入 `.gitignore`。
 - 不收集、不上传任何用户数据；所有网络请求仅指向用户配置的 KiwiVM 端点，使用 HTTPS。
-- 本应用为第三方工具，需在应用内明确提示用户自行妥善保管 API 凭证。
 - 发布前需完成对 API 密钥存储、传输加密与日志脱敏的审查。
