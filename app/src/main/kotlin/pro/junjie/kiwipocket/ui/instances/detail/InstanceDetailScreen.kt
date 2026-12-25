@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +52,9 @@ import pro.junjie.kiwipocket.ui.util.Formatting
 fun InstanceDetailScreen(
     instanceId: Long,
     onBack: () -> Unit,
+    onEditClick: () -> Unit = {},
+    /** 实例删除成功后的回调（通常用于返回列表页）。 */
+    onDeleted: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -61,6 +66,8 @@ fun InstanceDetailScreen(
         onRefresh = viewModel::refresh,
         onPowerAction = viewModel::performPowerAction,
         onLiveModeChange = viewModel::setLiveMode,
+        onEditClick = onEditClick,
+        onDelete = { viewModel.deleteInstance(onDeleted) },
         modifier = modifier,
     )
 }
@@ -73,9 +80,12 @@ internal fun InstanceDetail(
     onRefresh: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
     onLiveModeChange: (Boolean) -> Unit = {},
+    onEditClick: () -> Unit = {},
+    onDelete: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -88,6 +98,15 @@ internal fun InstanceDetail(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onEditClick) {
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
+                    }
+                    IconButton(
+                        onClick = { showDeleteDialog = true },
+                        enabled = !uiState.isActionInProgress,
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
+                    }
                     IconButton(onClick = onRefresh, enabled = !uiState.isActionInProgress) {
                         Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_refresh))
                     }
@@ -131,6 +150,34 @@ internal fun InstanceDetail(
                 onPowerAction(action)
             },
             onDismiss = { pendingAction = null },
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.confirm_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.confirm_delete_message,
+                        uiState.instance?.nickname.orEmpty(),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    },
+                ) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 }

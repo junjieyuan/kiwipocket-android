@@ -11,3 +11,6 @@ import kotlinx.serialization.Serializable
 
 /** 添加实例页。 */
 @Serializable data object AddInstance : NavKey
+
+/** 编辑实例页（复用添加页表单）。 */
+@Serializable data class EditInstance(val instanceId: Long) : NavKey

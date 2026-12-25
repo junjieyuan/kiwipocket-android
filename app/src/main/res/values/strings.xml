@@ -40,11 +40,15 @@
 
     <!-- 添加实例 -->
     <string name="instance_add_title">添加实例</string>
+    <string name="instance_edit_title">编辑实例</string>
+    <string name="confirm_delete_title">删除实例</string>
+    <string name="confirm_delete_message">删除后该实例及其保存的 API Key 将无法恢复。确定删除「%1$s」吗？</string>
     <string name="add_instance_nickname_label">昵称</string>
     <string name="add_instance_veid_label">VEID</string>
     <string name="add_instance_veid_error">VEID 必须是数字</string>
     <string name="add_instance_api_key_label">API Key</string>
     <string name="add_instance_api_key_helper">在 KiwiVM 控制面板中生成，将加密存储</string>
+    <string name="add_instance_api_key_keep_helper">留空则保持原 API Key 不变</string>
 
     <!-- 通用操作 -->
     <string name="action_back">返回</string>
@@ -55,4 +59,6 @@
     <string name="action_confirm">确认</string>
     <string name="action_cancel">取消</string>
     <string name="action_save">保存</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_delete">删除</string>
 </resources>

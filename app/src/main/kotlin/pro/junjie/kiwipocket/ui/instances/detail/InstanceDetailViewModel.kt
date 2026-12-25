@@ -81,6 +81,15 @@ class InstanceDetailViewModel @Inject constructor(
         }
     }
 
+    /** 删除当前实例，成功后回调 [onDone]（通常用于返回列表页）。 */
+    fun deleteInstance(onDone: () -> Unit) {
+        if (instanceId == 0L) return
+        viewModelScope.launch {
+            instanceRepository.deleteInstance(instanceId)
+            onDone()
+        }
+    }
+
     private suspend fun loadData(live: Boolean) {
         try {
             val instance = instanceRepository.getInstance(instanceId)

@@ -39,11 +39,15 @@
 
     <!-- Add instance -->
     <string name="instance_add_title">Add Instance</string>
+    <string name="instance_edit_title">Edit Instance</string>
+    <string name="confirm_delete_title">Delete Instance</string>
+    <string name="confirm_delete_message">This instance and its stored API key cannot be recovered. Delete "%1$s"?</string>
     <string name="add_instance_nickname_label">Nickname</string>
     <string name="add_instance_veid_label">VEID</string>
     <string name="add_instance_veid_error">VEID must be a number</string>
     <string name="add_instance_api_key_label">API Key</string>
     <string name="add_instance_api_key_helper">Generated in the KiwiVM control panel; stored encrypted</string>
+    <string name="add_instance_api_key_keep_helper">Leave blank to keep the current API key</string>
 
     <!-- Common actions -->
     <string name="action_back">Back</string>
@@ -54,4 +58,6 @@
     <string name="action_confirm">Confirm</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
 </resources>

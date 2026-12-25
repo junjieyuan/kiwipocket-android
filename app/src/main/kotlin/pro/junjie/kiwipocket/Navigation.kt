@@ -27,10 +27,18 @@ fun MainNavigation() {
                     InstanceDetailScreen(
                         instanceId = key.instanceId,
                         onBack = { backStack.removeLastOrNull() },
+                        onEditClick = { backStack.add(EditInstance(key.instanceId)) },
+                        onDeleted = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<AddInstance> {
                     AddInstanceScreen(onDone = { backStack.removeLastOrNull() })
+                }
+                entry<EditInstance> { key ->
+                    AddInstanceScreen(
+                        instanceId = key.instanceId,
+                        onDone = { backStack.removeLastOrNull() },
+                    )
                 }
             },
     )
