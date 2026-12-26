@@ -17,6 +17,10 @@ fun ServiceInfoDto.toDomain(): ServiceInfo {
         vmType = vmType,
         // 真实响应无 main_ip 字段，主 IP 为 ip_addresses 首项。
         mainIp = ipAddresses.firstOrNull(),
+        ipAddresses = ipAddresses,
+        privateIpAddresses = privateIpAddresses,
+        ptrRecords = ptr,
+        maxIpv6Count = planMaxIpv6s,
         // 官方文档：data_counter / plan_monthly_data 需乘以 monthly_data_multiplier。
         dataUsedBytes = applyDataMultiplier(dataCounter),
         monthlyDataQuotaBytes = applyDataMultiplier(planMonthlyData),

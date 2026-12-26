@@ -77,6 +77,20 @@ class StatsViewModelTest {
         override suspend fun resolvePolicyViolation(instanceId: Long, recordId: Long) = error("unused")
 
         override suspend fun fetchRateLimitStatus(instanceId: Long): RateLimitStatus = error("unused")
+
+        override suspend fun setHostname(instanceId: Long, hostname: String) = error("unused")
+
+        override suspend fun setPtr(instanceId: Long, ip: String, ptr: String) = error("unused")
+
+        override suspend fun addIpv6(instanceId: Long): String = error("unused")
+
+        override suspend fun deleteIpv6(instanceId: Long, subnet: String) = error("unused")
+
+        override suspend fun fetchAvailablePrivateIps(instanceId: Long): List<String> = error("unused")
+
+        override suspend fun assignPrivateIp(instanceId: Long, ip: String?): List<String> = error("unused")
+
+        override suspend fun deletePrivateIp(instanceId: Long, ip: String) = error("unused")
     }
 
     private val samplePoints =

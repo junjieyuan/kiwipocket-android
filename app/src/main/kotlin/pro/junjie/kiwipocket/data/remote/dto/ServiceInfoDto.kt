@@ -26,6 +26,12 @@ data class ServiceInfoDto(
     @SerialName("data_counter") val dataCounter: Long? = null,
     @SerialName("data_next_reset") val dataNextReset: Long? = null,
     @SerialName("ip_addresses") val ipAddresses: List<String> = emptyList(),
+    /** 已分配的私有 IPv4 地址。 */
+    @SerialName("private_ip_addresses") val privateIpAddresses: List<String> = emptyList(),
+    /** rDNS（PTR）记录；键为 IP，值为 PTR 主机名。 */
+    @SerialName("ptr") val ptr: Map<String, String> = emptyMap(),
+    /** 套餐允许的最大 IPv6 /64 子网数。 */
+    @SerialName("plan_max_ipv6s") val planMaxIpv6s: Long? = null,
     @SerialName("suspended") val suspended: Boolean = false,
     @SerialName("policy_violation") val policyViolation: Boolean = false,
     // 以下字段仅 getLiveServiceInfo 返回（KVM 实例）。

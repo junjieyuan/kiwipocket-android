@@ -83,6 +83,7 @@ fun InstanceDetailScreen(
     onCredentialsClick: () -> Unit = {},
     onStatsClick: () -> Unit = {},
     onAbuseClick: () -> Unit = {},
+    onNetworkClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -99,6 +100,7 @@ fun InstanceDetailScreen(
         onCredentialsClick = onCredentialsClick,
         onStatsClick = onStatsClick,
         onAbuseClick = onAbuseClick,
+        onNetworkClick = onNetworkClick,
         modifier = modifier,
     )
 }
@@ -116,6 +118,7 @@ internal fun InstanceDetail(
     onCredentialsClick: () -> Unit = {},
     onStatsClick: () -> Unit = {},
     onAbuseClick: () -> Unit = {},
+    onNetworkClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -141,6 +144,7 @@ internal fun InstanceDetail(
                         onCredentialsClick = onCredentialsClick,
                         onStatsClick = onStatsClick,
                         onAbuseClick = onAbuseClick,
+                        onNetworkClick = onNetworkClick,
                         onPowerAction = { pendingAction = it },
                     )
                 },
@@ -280,6 +284,7 @@ private fun DetailOverflowMenu(
     onCredentialsClick: () -> Unit,
     onStatsClick: () -> Unit,
     onAbuseClick: () -> Unit,
+    onNetworkClick: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -318,6 +323,13 @@ private fun DetailOverflowMenu(
                     onAbuseClick()
                 },
                 text = { Text(stringResource(R.string.abuse_title)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onNetworkClick()
+                },
+                text = { Text(stringResource(R.string.network_title)) },
             )
             DropdownMenuItem(
                 onClick = {

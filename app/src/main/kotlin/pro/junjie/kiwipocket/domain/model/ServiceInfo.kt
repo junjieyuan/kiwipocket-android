@@ -13,11 +13,19 @@ package pro.junjie.kiwipocket.domain.model
  * @param memoryUsedBytes 已用内存（字节，由 plan_ram - mem_available_kb 推导，仅实时接口有值）。
  * @param diskTotalBytes 磁盘配额（字节，plan_disk）。
  * @param diskUsedBytes 已用磁盘空间（字节，ve_used_disk_space_b，仅实时接口有值）。
+ * @param ipAddresses 全部公网地址（IPv4 与 IPv6 /64 子网混合，来自 ip_addresses）。
+ * @param privateIpAddresses 已分配的私有 IPv4 地址（private_ip_addresses）。
+ * @param ptrRecords rDNS（PTR）记录，键为 IP（ptr 字段）。
+ * @param maxIpv6Count 套餐允许的最大 IPv6 /64 子网数（plan_max_ipv6s）。
  */
 data class ServiceInfo(
     val hostname: String? = null,
     val vmType: String? = null,
     val mainIp: String? = null,
+    val ipAddresses: List<String> = emptyList(),
+    val privateIpAddresses: List<String> = emptyList(),
+    val ptrRecords: Map<String, String> = emptyMap(),
+    val maxIpv6Count: Long? = null,
     val dataUsedBytes: Long? = null,
     val monthlyDataQuotaBytes: Long? = null,
     val dataNextResetEpochSeconds: Long? = null,

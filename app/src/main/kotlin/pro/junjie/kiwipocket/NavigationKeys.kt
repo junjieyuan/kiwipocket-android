@@ -26,3 +26,6 @@ import kotlinx.serialization.Serializable
 
 /** 滥用与暂停处理页。 */
 @Serializable data class Abuse(val instanceId: Long) : NavKey
+
+/** 网络设置页（主机名 / rDNS / IPv6 / 私有 IP）。 */
+@Serializable data class Network(val instanceId: Long) : NavKey

@@ -16,6 +16,10 @@ import pro.junjie.kiwipocket.data.remote.dto.AuditLogDto
 import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetPolicyViolationsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSuspensionDetailsDto
+import pro.junjie.kiwipocket.data.remote.dto.Ipv6AddDto
+import pro.junjie.kiwipocket.data.remote.dto.NetworkActionDto
+import pro.junjie.kiwipocket.data.remote.dto.PrivateIpAssignDto
+import pro.junjie.kiwipocket.data.remote.dto.PrivateIpAvailableDto
 import pro.junjie.kiwipocket.data.remote.dto.RateLimitStatusDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.RawUsageStatsDto
@@ -248,6 +252,50 @@ class MockKiwiVmInterceptorTest {
             val chain = chainFor(path, enabled = true)
             val response = interceptor(enabled = true).intercept(chain)
             val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+            assertEquals(0, dto.error)
+        }
+    }
+
+    @Test
+    fun `mock 开启时基础服务信息包含网络字段`() {
+        val chain = chainFor("v1/getServiceInfo", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
+        val info = dto.toDomain()
+        assertEquals(listOf("10.0.0.2"), info.privateIpAddresses)
+        assertEquals(mapOf("198.51.100.100" to "demo-vps.example.com"), info.ptrRecords)
+        assertEquals(2L, info.maxIpv6Count)
+    }
+
+    @Test
+    fun `mock 开启时 ipv6 与私有 IP 端点响应可被 DTO 解析`() {
+        val ipv6Chain = chainFor("v1/ipv6/add", enabled = true)
+        val ipv6Dto =
+            json.decodeFromString<Ipv6AddDto>(interceptor(enabled = true).intercept(ipv6Chain).body!!.string())
+        assertEquals("2001:db8:1::/64", ipv6Dto.assignedSubnet)
+
+        val availableChain = chainFor("v1/privateIp/getAvailableIps", enabled = true)
+        val availableDto =
+            json.decodeFromString<PrivateIpAvailableDto>(interceptor(enabled = true).intercept(availableChain).body!!.string())
+        assertEquals(listOf("10.0.0.3", "10.0.0.4", "10.0.0.5"), availableDto.availableIps)
+
+        val assignChain = chainFor("v1/privateIp/assign", enabled = true)
+        val assignDto =
+            json.decodeFromString<PrivateIpAssignDto>(interceptor(enabled = true).intercept(assignChain).body!!.string())
+        assertEquals(listOf("10.0.0.3"), assignDto.assignedIps)
+    }
+
+    @Test
+    fun `mock 开启时网络写操作端点返回成功`() {
+        listOf(
+            "v1/setHostname",
+            "v1/setPTR",
+            "v1/ipv6/delete",
+            "v1/privateIp/delete",
+        ).forEach { path ->
+            val chain = chainFor(path, enabled = true)
+            val response = interceptor(enabled = true).intercept(chain)
+            val dto = json.decodeFromString<NetworkActionDto>(response.body!!.string())
             assertEquals(0, dto.error)
         }
     }

@@ -238,4 +238,5 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `getSshKeys` / `updateSshKeys` / `resetRootPassword` | ✅ 已接入（凭证管理页） |
 | `getRawUsageStats` / `getAuditLog` | ✅ 已接入（统计页） |
 | `getSuspensionDetails` / `getPolicyViolations` / `unsuspend` / `resolvePolicyViolation` / `getRateLimitStatus` | ✅ 已接入（滥用与暂停页） |
-| 快照 / 备份 / 迁移 / 私有网络 / rDNS / ISO / 通知 / Shell | ❌ 未接入（按需实现） |
+| `setHostname` / `setPTR` / `ipv6/add` / `ipv6/delete` / `privateIp/*` | ✅ 已接入（网络设置页） |
+| 快照 / 备份 / 迁移 / ISO / 通知 / Shell | ❌ 未接入（按需实现） |

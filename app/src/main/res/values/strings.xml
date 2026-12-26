@@ -110,6 +110,39 @@
     <string name="abuse_flag_scanning">网络扫描</string>
     <string name="abuse_flag_ddos">DDoS 攻击</string>
 
+    <!-- 网络设置 -->
+    <string name="network_title">网络设置</string>
+    <string name="network_hostname_title">主机名</string>
+    <string name="network_current_hostname_format">当前主机名：%1$s</string>
+    <string name="network_new_hostname_label">新主机名</string>
+    <string name="network_save_hostname">保存主机名</string>
+    <string name="network_hostname_success">主机名已提交</string>
+    <string name="network_ptr_title">rDNS（PTR 记录）</string>
+    <string name="network_no_ipv4">暂无 IPv4 地址</string>
+    <string name="network_ptr_row_format">%1$s：当前 %2$s</string>
+    <string name="network_ptr_unset">未设置</string>
+    <string name="network_ptr_input_label">PTR 记录值</string>
+    <string name="network_ptr_success">PTR 记录已提交</string>
+    <string name="network_ipv6_title">IPv6 子网（/64）</string>
+    <string name="network_ipv6_max_format">已用 %1$d / %2$d 个子网</string>
+    <string name="network_ipv6_empty">暂无 IPv6 子网</string>
+    <string name="network_add_ipv6">分配新 IPv6 子网</string>
+    <string name="network_delete_ipv6">释放</string>
+    <string name="network_add_ipv6_success">新 IPv6 子网已分配，刷新后可见</string>
+    <string name="network_delete_ipv6_success">IPv6 子网已释放</string>
+    <string name="network_confirm_delete_ipv6_title">确认释放 IPv6 子网</string>
+    <string name="network_confirm_delete_ipv6_message">释放后子网 %1$s 将立即失效且不可恢复。确定释放吗？</string>
+    <string name="network_private_ip_title">私有 IP</string>
+    <string name="network_private_ip_empty">暂无已分配的私有 IP</string>
+    <string name="network_delete_private_ip">删除</string>
+    <string name="network_private_ip_select_label">选择要分配的私有 IP</string>
+    <string name="network_assign_selected">分配选中 IP</string>
+    <string name="network_assign_random">随机分配</string>
+    <string name="network_assign_private_ip_success">私有 IP 已分配</string>
+    <string name="network_delete_private_ip_success">私有 IP 已删除</string>
+    <string name="network_confirm_delete_private_ip_title">确认删除私有 IP</string>
+    <string name="network_confirm_delete_private_ip_message">删除后私有 IP %1$s 将从本实例移除。确定删除吗？</string>
+
     <string name="detail_action_in_progress">操作执行中…</string>
     <string name="action_force_stop">强制关机</string>
     <string name="confirm_kill_title">确认强制关机</string>
