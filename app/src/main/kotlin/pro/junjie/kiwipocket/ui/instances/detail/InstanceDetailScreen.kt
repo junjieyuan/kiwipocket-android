@@ -81,6 +81,7 @@ fun InstanceDetailScreen(
     onDeleted: () -> Unit = {},
     onReinstallClick: () -> Unit = {},
     onCredentialsClick: () -> Unit = {},
+    onStatsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -95,6 +96,7 @@ fun InstanceDetailScreen(
         onDelete = { viewModel.deleteInstance(onDeleted) },
         onReinstallClick = onReinstallClick,
         onCredentialsClick = onCredentialsClick,
+        onStatsClick = onStatsClick,
         modifier = modifier,
     )
 }
@@ -110,6 +112,7 @@ internal fun InstanceDetail(
     onDelete: () -> Unit = {},
     onReinstallClick: () -> Unit = {},
     onCredentialsClick: () -> Unit = {},
+    onStatsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -133,6 +136,7 @@ internal fun InstanceDetail(
                         onDeleteClick = { showDeleteDialog = true },
                         onReinstallClick = onReinstallClick,
                         onCredentialsClick = onCredentialsClick,
+                        onStatsClick = onStatsClick,
                         onPowerAction = { pendingAction = it },
                     )
                 },
@@ -270,6 +274,7 @@ private fun DetailOverflowMenu(
     onDeleteClick: () -> Unit,
     onReinstallClick: () -> Unit,
     onCredentialsClick: () -> Unit,
+    onStatsClick: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -294,6 +299,13 @@ private fun DetailOverflowMenu(
                     onCredentialsClick()
                 },
                 text = { Text(stringResource(R.string.credentials_title)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onStatsClick()
+                },
+                text = { Text(stringResource(R.string.stats_title)) },
             )
             DropdownMenuItem(
                 onClick = {

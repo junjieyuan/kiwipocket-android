@@ -14,11 +14,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import pro.junjie.kiwipocket.domain.KiwiVmException
+import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
+import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
 
 /** [ReinstallViewModel] 测试：OS 列表加载、默认选中、重装提交与错误路径。 */
@@ -57,6 +59,10 @@ class ReinstallViewModelTest {
         override suspend fun updateSshKeys(instanceId: Long, sshKeys: String) = error("unused")
 
         override suspend fun resetRootPassword(instanceId: Long): String = error("unused")
+
+        override suspend fun fetchRawUsageStats(instanceId: Long): List<UsageStatPoint> = error("unused")
+
+        override suspend fun fetchAuditLog(instanceId: Long): List<AuditLogEntry> = error("unused")
     }
 
     @Before

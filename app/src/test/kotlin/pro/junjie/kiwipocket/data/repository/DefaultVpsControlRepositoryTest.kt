@@ -75,6 +75,8 @@ class DefaultVpsControlRepositoryTest {
         var getSshKeysCalls = 0
         var updateSshKeysCalls = 0
         var resetRootPasswordCalls = 0
+        var getRawUsageStatsCalls = 0
+        var getAuditLogCalls = 0
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -84,6 +86,8 @@ class DefaultVpsControlRepositoryTest {
         var sshKeysResponse: String? = "{}"
         var updateSshKeysResponse: String? = """{"error":0}"""
         var resetRootPasswordResponse: String? = "{}"
+        var rawUsageStatsResponse: String? = "{}"
+        var auditLogResponse: String? = "{}"
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -161,6 +165,18 @@ class DefaultVpsControlRepositoryTest {
             lastSshKeys = sshKeys
             record(veid, apiKey)
             return respond(updateSshKeysResponse)
+        }
+
+        override suspend fun getRawUsageStats(veid: String, apiKey: String): ResponseBody {
+            getRawUsageStatsCalls++
+            record(veid, apiKey)
+            return respond(rawUsageStatsResponse)
+        }
+
+        override suspend fun getAuditLog(veid: String, apiKey: String): ResponseBody {
+            getAuditLogCalls++
+            record(veid, apiKey)
+            return respond(auditLogResponse)
         }
     }
 
@@ -424,6 +440,87 @@ class DefaultVpsControlRepositoryTest {
         val (_, e) = runAndCatch { repository(api = api).resetRootPassword(instanceId = 1) }
         assertTrue(e is KiwiVmException)
         assertTrue(e!!.message!!.contains("服务端未返回新密码"))
+    }
+
+    @Test
+    fun `fetchRawUsageStats 映射采样点并按时间升序排序`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    rawUsageStatsResponse =
+                        """
+                        {
+                          "error": 0,
+                          "vm_type": "kvm",
+                          "data": [
+                            {"timestamp": 200, "cpu_usage": 10, "network_in_bytes": 2, "network_out_bytes": 3,
+                             "disk_read_bytes": 4, "disk_write_bytes": 5},
+                            {"timestamp": 100, "cpu_usage": 5, "network_in_bytes": 1, "network_out_bytes": 1,
+                             "disk_read_bytes": 1, "disk_write_bytes": 1},
+                            {"cpu_usage": 99}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val points = repository(api = api).fetchRawUsageStats(instanceId = 1)
+            assertEquals(1, api.getRawUsageStatsCalls)
+            assertEquals("1234567", api.lastVeid)
+            // 无时间戳的残缺采样点被过滤，且按时间升序
+            assertEquals(2, points.size)
+            assertEquals(100L, points[0].timestampEpochSeconds)
+            assertEquals(200L, points[1].timestampEpochSeconds)
+            assertEquals(2L, points[1].networkInBytes)
+            assertEquals(3L, points[1].networkOutBytes)
+            assertEquals(10L, points[1].cpuUsagePercent)
+        }
+
+    @Test
+    fun `fetchAuditLog 解析 log 键并归一 details 描述`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    auditLogResponse =
+                        """
+                        {
+                          "error": 0,
+                          "log": [
+                            {"timestamp": 200, "type": "power", "ip": "1.2.3.4", "details": "restarted"},
+                            {"timestamp": 100, "type": "reinstall", "description": "os changed"}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val entries = repository(api = api).fetchAuditLog(instanceId = 1)
+            assertEquals(1, api.getAuditLogCalls)
+            assertEquals(2, entries.size)
+            assertEquals("restarted", entries[0].description)
+            assertEquals("1.2.3.4", entries[0].ip)
+            // description 字段作为 details 的兼容回退
+            assertEquals("os changed", entries[1].description)
+        }
+
+    @Test
+    fun `fetchAuditLog 兼容 audit_log 键`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    auditLogResponse =
+                        """{"error":0,"audit_log":[{"timestamp":100,"type":"power","details":"started"}]}"""
+                }
+            val entries = repository(api = api).fetchAuditLog(instanceId = 1)
+            assertEquals(1, entries.size)
+            assertEquals("started", entries[0].description)
+        }
+
+    @Test
+    fun `统计接口服务端错误时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply {
+                rawUsageStatsResponse = """{"error":404,"message":"Not found"}"""
+            }
+        val (_, e) = runAndCatch { repository(api = api).fetchRawUsageStats(instanceId = 1) }
+        assertTrue(e is KiwiVmException)
+        assertEquals(404, (e as KiwiVmException).errorCode)
     }
 
 }

@@ -129,4 +129,22 @@ interface KiwiVmApi {
         @Field("api_key") apiKey: String,
         @Field("ssh_keys") sshKeys: String,
     ): ResponseBody
+
+    // ---------- 以下为统计与日志接口 ----------
+
+    /** 详细用量统计（同 KiwiVM 面板 Detailed Statistics）。 */
+    @FormUrlEncoded
+    @POST("v1/getRawUsageStats")
+    suspend fun getRawUsageStats(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 审计日志（同 KiwiVM 面板 Audit Log）。 */
+    @FormUrlEncoded
+    @POST("v1/getAuditLog")
+    suspend fun getAuditLog(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
 }

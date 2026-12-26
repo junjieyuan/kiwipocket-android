@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import pro.junjie.kiwipocket.domain.KiwiVmException
+import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
 import pro.junjie.kiwipocket.domain.model.LoadAverage
@@ -23,6 +24,7 @@ import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
+import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 import pro.junjie.kiwipocket.domain.model.VpsInstance
 import pro.junjie.kiwipocket.domain.repository.InstanceRepository
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
@@ -83,6 +85,10 @@ class InstanceDetailViewModelTest {
         override suspend fun updateSshKeys(instanceId: Long, sshKeys: String) = error("unused")
 
         override suspend fun resetRootPassword(instanceId: Long): String = error("unused")
+
+        override suspend fun fetchRawUsageStats(instanceId: Long): List<UsageStatPoint> = error("unused")
+
+        override suspend fun fetchAuditLog(instanceId: Long): List<AuditLogEntry> = error("unused")
     }
 
     @Before

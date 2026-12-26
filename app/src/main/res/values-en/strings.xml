@@ -55,6 +55,23 @@
     <string name="credentials_password_warning">Save this password now; it cannot be viewed again after leaving this page.</string>
     <string name="credentials_dismiss_password">Saved, hide password</string>
 
+    <!-- Statistics & logs -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_usage_title">Usage Statistics</string>
+    <string name="stats_no_data">No data</string>
+    <string name="stats_network_in">In</string>
+    <string name="stats_network_out">Out</string>
+    <string name="stats_chart_max_format">Peak: %1$s</string>
+    <string name="stats_total_in">Total in</string>
+    <string name="stats_total_out">Total out</string>
+    <string name="stats_cpu_avg">Average CPU usage</string>
+    <string name="stats_disk_read">Disk read</string>
+    <string name="stats_disk_write">Disk write</string>
+    <string name="stats_range">Time range</string>
+    <string name="stats_range_format">%1$s ~ %2$s (%3$d samples)</string>
+    <string name="stats_audit_title">Audit Log</string>
+    <string name="stats_audit_empty">No audit entries</string>
+
     <string name="detail_action_in_progress">Action in progress…</string>
     <string name="action_force_stop">Force Stop</string>
     <string name="confirm_kill_title">Confirm Force Stop</string>
