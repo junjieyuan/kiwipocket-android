@@ -133,6 +133,7 @@
     <string name="network_confirm_delete_ipv6_title">确认释放 IPv6 子网</string>
     <string name="network_confirm_delete_ipv6_message">释放后子网 %1$s 将立即失效且不可恢复。确定释放吗？</string>
     <string name="network_private_ip_title">私有 IP</string>
+    <string name="network_private_ip_unsupported">当前套餐或机房不支持私有网络</string>
     <string name="network_private_ip_empty">暂无已分配的私有 IP</string>
     <string name="network_delete_private_ip">删除</string>
     <string name="network_private_ip_select_label">选择要分配的私有 IP</string>

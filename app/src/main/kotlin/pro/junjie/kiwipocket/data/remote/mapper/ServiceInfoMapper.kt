@@ -21,6 +21,7 @@ fun ServiceInfoDto.toDomain(): ServiceInfo {
         privateIpAddresses = privateIpAddresses,
         ptrRecords = ptr,
         maxIpv6Count = planMaxIpv6s,
+        privateNetworkSupported = planPrivateNetworkAvailable && locationPrivateNetworkAvailable,
         // 官方文档：data_counter / plan_monthly_data 需乘以 monthly_data_multiplier。
         dataUsedBytes = applyDataMultiplier(dataCounter),
         monthlyDataQuotaBytes = applyDataMultiplier(planMonthlyData),

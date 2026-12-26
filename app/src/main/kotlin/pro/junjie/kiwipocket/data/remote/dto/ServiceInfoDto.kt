@@ -32,6 +32,10 @@ data class ServiceInfoDto(
     @SerialName("ptr") val ptr: Map<String, String> = emptyMap(),
     /** 套餐允许的最大 IPv6 /64 子网数。 */
     @SerialName("plan_max_ipv6s") val planMaxIpv6s: Long? = null,
+    /** 套餐是否支持私有网络；缺省视为支持。 */
+    @SerialName("plan_private_network_available") val planPrivateNetworkAvailable: Boolean = true,
+    /** 机房位置是否支持私有网络；缺省视为支持。 */
+    @SerialName("location_private_network_available") val locationPrivateNetworkAvailable: Boolean = true,
     @SerialName("suspended") val suspended: Boolean = false,
     @SerialName("policy_violation") val policyViolation: Boolean = false,
     // 以下字段仅 getLiveServiceInfo 返回（KVM 实例）。

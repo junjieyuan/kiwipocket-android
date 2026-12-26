@@ -43,6 +43,7 @@ class NetworkViewModelTest {
         var deleteIpv6Subnet: String? = null
         var lastAssignIp: String? = null
         var assignCalls = 0
+        var availableIpsCalls = 0
         var deletePrivateIpTarget: String? = null
 
         override suspend fun fetchServiceInfo(instanceId: Long, live: Boolean): ServiceInfo {
@@ -101,6 +102,7 @@ class NetworkViewModelTest {
         }
 
         override suspend fun fetchAvailablePrivateIps(instanceId: Long): List<String> {
+            availableIpsCalls++
             availableIpsError?.let { throw it }
             return availablePrivateIps
         }
@@ -259,6 +261,33 @@ class NetworkViewModelTest {
             assertFalse(state.isWorking)
             assertNull(state.lastAction)
             assertTrue(state.errorMessage!!.contains("Private network not available"))
+        }
+
+    @Test
+    fun `不支持私有网络时跳过可分配 IP 拉取且状态标记为不支持`() =
+        runTest {
+            val repo =
+                FakeVpsControlRepository(
+                    serviceInfo = sampleInfo.copy(privateNetworkSupported = false),
+                    availablePrivateIps = listOf("10.0.0.3"),
+                )
+            val vm = NetworkViewModel(repo)
+            vm.bind(1)
+            val state = vm.uiState.value
+            assertFalse(state.privateNetworkSupported)
+            assertEquals(0, repo.availableIpsCalls)
+            assertTrue(state.availablePrivateIps.isEmpty())
+            assertNull(state.errorMessage)
+        }
+
+    @Test
+    fun `服务信息失败时默认视为支持并仍拉取可分配 IP`() =
+        runTest {
+            val repo = FakeVpsControlRepository(availablePrivateIps = listOf("10.0.0.3"))
+            val vm = NetworkViewModel(repo)
+            vm.bind(1)
+            assertTrue(vm.uiState.value.privateNetworkSupported)
+            assertEquals(1, repo.availableIpsCalls)
         }
 
     @Test

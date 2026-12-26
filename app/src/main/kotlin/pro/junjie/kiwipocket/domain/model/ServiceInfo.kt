@@ -17,6 +17,8 @@ package pro.junjie.kiwipocket.domain.model
  * @param privateIpAddresses 已分配的私有 IPv4 地址（private_ip_addresses）。
  * @param ptrRecords rDNS（PTR）记录，键为 IP（ptr 字段）。
  * @param maxIpv6Count 套餐允许的最大 IPv6 /64 子网数（plan_max_ipv6s）。
+ * @param privateNetworkSupported 是否支持私有网络（套餐与机房位置均需支持；
+ *   接口未返回相应字段时视为支持）。
  */
 data class ServiceInfo(
     val hostname: String? = null,
@@ -26,6 +28,7 @@ data class ServiceInfo(
     val privateIpAddresses: List<String> = emptyList(),
     val ptrRecords: Map<String, String> = emptyMap(),
     val maxIpv6Count: Long? = null,
+    val privateNetworkSupported: Boolean = true,
     val dataUsedBytes: Long? = null,
     val monthlyDataQuotaBytes: Long? = null,
     val dataNextResetEpochSeconds: Long? = null,

@@ -3,7 +3,6 @@ package pro.junjie.kiwipocket.ui.instances.network
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +30,8 @@ data class NetworkUiState(
     val ptrRecords: Map<String, String> = emptyMap(),
     /** 套餐允许的最大 IPv6 /64 子网数。 */
     val maxIpv6Count: Long? = null,
+    /** 是否支持私有网络（套餐与机房位置）；不支持时隐藏分配入口并展示本地化提示。 */
+    val privateNetworkSupported: Boolean = true,
     /** 任一写操作执行中。 */
     val isWorking: Boolean = false,
     /** 最近一次成功提交的操作；提示由 UI 层解析为本地化文案，消费后清除。 */
@@ -108,16 +109,23 @@ class NetworkViewModel @Inject constructor(
         }
     }
 
-    /** 并行拉取服务信息（主机名 / IP / PTR）与可分配私有 IP；任一失败不影响其余展示。 */
+    /**
+     * 拉取服务信息（主机名 / IP / PTR），随后拉取可分配私有 IP；任一失败不影响其余展示。
+     * 若套餐 / 机房不支持私有网络，则跳过可分配 IP 拉取，避免透传服务端英文错误消息。
+     */
     private fun load() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            val serviceInfoDeferred = async { runCatching { vpsControlRepository.fetchServiceInfo(instanceId) } }
-            val availableIpsDeferred = async { runCatching { vpsControlRepository.fetchAvailablePrivateIps(instanceId) } }
-            val serviceInfoResult = serviceInfoDeferred.await()
-            val availableIpsResult = availableIpsDeferred.await()
-            loaded = serviceInfoResult.isSuccess || availableIpsResult.isSuccess
+            val serviceInfoResult = runCatching { vpsControlRepository.fetchServiceInfo(instanceId) }
             val info = serviceInfoResult.getOrNull()
+            val privateNetworkSupported = info?.privateNetworkSupported ?: true
+            val availableIpsResult =
+                if (privateNetworkSupported) {
+                    runCatching { vpsControlRepository.fetchAvailablePrivateIps(instanceId) }
+                } else {
+                    Result.success(emptyList())
+                }
+            loaded = serviceInfoResult.isSuccess || availableIpsResult.isSuccess
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -128,6 +136,7 @@ class NetworkViewModel @Inject constructor(
                     privateIpAddresses = info?.privateIpAddresses ?: it.privateIpAddresses,
                     ptrRecords = info?.ptrRecords ?: it.ptrRecords,
                     maxIpv6Count = info?.maxIpv6Count ?: it.maxIpv6Count,
+                    privateNetworkSupported = privateNetworkSupported,
                     availablePrivateIps = availableIpsResult.getOrDefault(it.availablePrivateIps),
                     errorMessage =
                         (serviceInfoResult.exceptionOrNull() as? KiwiVmException)?.message
