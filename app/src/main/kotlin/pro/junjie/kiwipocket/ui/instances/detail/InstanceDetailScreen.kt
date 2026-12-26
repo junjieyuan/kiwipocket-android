@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -32,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -41,6 +46,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -520,10 +526,10 @@ private fun ResourceUsageSection(
         val load = serviceInfo?.loadAverage
         if (load != null) {
             // 解析后的 1/5/15 分钟负载均值，而非原始 loadavg 字符串
-            InfoRow(stringResource(R.string.detail_load_average), Formatting.formatLoadAverage(load))
+            LoadAverageRow(Formatting.formatLoadAverage(load))
         } else if (isServiceInfoLoading) {
             // 负载仅实时接口有值，加载期间同行显示骨架块，避免加载前后行数变化
-            InfoRow(stringResource(R.string.detail_load_average), null, isValueLoading = true)
+            LoadAverageRow(value = null, isValueLoading = true)
         }
     }
 }
@@ -555,6 +561,58 @@ private fun PowerActionConfirmDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
+}
+
+/**
+ * 负载均值行：标签旁提供说明 tip（长按/悬停标签区域显示），
+ * 帮助理解 1m/5m/15m 负载均值的含义。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LoadAverageRow(
+    value: String?,
+    isValueLoading: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+            state = rememberTooltipState(),
+            tooltip = {
+                PlainTooltip {
+                    Text(stringResource(R.string.detail_load_average_tip))
+                }
+            },
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.detail_load_average),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.detail_load_average_tip),
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (value == null) {
+            if (isValueLoading) {
+                SkeletonPlaceholder(Modifier.fillMaxWidth(0.4f), height = 14.dp)
+            }
+        } else {
+            Text(text = value, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 /**
