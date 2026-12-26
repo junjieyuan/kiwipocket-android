@@ -9,9 +9,13 @@ import okhttp3.ResponseBody
 import pro.junjie.kiwipocket.data.local.crypto.CredentialCipher
 import pro.junjie.kiwipocket.data.local.db.InstanceDao
 import pro.junjie.kiwipocket.data.remote.api.KiwiVmApi
+import pro.junjie.kiwipocket.data.remote.dto.AbuseActionDto
 import pro.junjie.kiwipocket.data.remote.dto.AuditLogDto
 import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.KiwiVmResponse
+import pro.junjie.kiwipocket.data.remote.dto.GetPolicyViolationsDto
+import pro.junjie.kiwipocket.data.remote.dto.GetSuspensionDetailsDto
+import pro.junjie.kiwipocket.data.remote.dto.RateLimitStatusDto
 import pro.junjie.kiwipocket.data.remote.dto.RawUsageStatsDto
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
 import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
@@ -23,6 +27,9 @@ import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
+import pro.junjie.kiwipocket.domain.model.PolicyViolation
+import pro.junjie.kiwipocket.domain.model.RateLimitStatus
+import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
@@ -162,6 +169,61 @@ class DefaultVpsControlRepository @Inject constructor(
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
         return parseBody(body, AuditLogDto.serializer()).toDomain()
+    }
+
+    override suspend fun fetchSuspensionDetails(instanceId: Long): SuspensionDetails {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getSuspensionDetails(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, GetSuspensionDetailsDto.serializer()).toDomain()
+    }
+
+    override suspend fun fetchPolicyViolations(instanceId: Long): List<PolicyViolation> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getPolicyViolations(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, GetPolicyViolationsDto.serializer()).toDomain()
+    }
+
+    override suspend fun unsuspend(instanceId: Long, recordId: Long) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.unsuspend(veid, apiKey, recordId)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, AbuseActionDto.serializer())
+    }
+
+    override suspend fun resolvePolicyViolation(instanceId: Long, recordId: Long) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.resolvePolicyViolation(veid, apiKey, recordId)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, AbuseActionDto.serializer())
+    }
+
+    override suspend fun fetchRateLimitStatus(instanceId: Long): RateLimitStatus {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getRateLimitStatus(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, RateLimitStatusDto.serializer()).toDomain()
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */

@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import pro.junjie.kiwipocket.ui.instances.abuse.AbuseScreen
 import pro.junjie.kiwipocket.ui.instances.add.AddInstanceScreen
 import pro.junjie.kiwipocket.ui.instances.credentials.CredentialsScreen
 import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
@@ -45,6 +46,7 @@ fun MainNavigation() {
                         onReinstallClick = { backStack.add(ReinstallInstance(key.instanceId)) },
                         onCredentialsClick = { backStack.add(Credentials(key.instanceId)) },
                         onStatsClick = { backStack.add(Stats(key.instanceId)) },
+                        onAbuseClick = { backStack.add(Abuse(key.instanceId)) },
                     )
                 }
                 entry<AddInstance> {
@@ -70,6 +72,12 @@ fun MainNavigation() {
                 }
                 entry<Stats> { key ->
                     StatsScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Abuse> { key ->
+                    AbuseScreen(
                         instanceId = key.instanceId,
                         onBack = { backStack.removeLastOrNull() },
                     )

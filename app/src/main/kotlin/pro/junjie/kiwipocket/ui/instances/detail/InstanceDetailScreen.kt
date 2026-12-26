@@ -82,6 +82,7 @@ fun InstanceDetailScreen(
     onReinstallClick: () -> Unit = {},
     onCredentialsClick: () -> Unit = {},
     onStatsClick: () -> Unit = {},
+    onAbuseClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -97,6 +98,7 @@ fun InstanceDetailScreen(
         onReinstallClick = onReinstallClick,
         onCredentialsClick = onCredentialsClick,
         onStatsClick = onStatsClick,
+        onAbuseClick = onAbuseClick,
         modifier = modifier,
     )
 }
@@ -113,6 +115,7 @@ internal fun InstanceDetail(
     onReinstallClick: () -> Unit = {},
     onCredentialsClick: () -> Unit = {},
     onStatsClick: () -> Unit = {},
+    onAbuseClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -137,6 +140,7 @@ internal fun InstanceDetail(
                         onReinstallClick = onReinstallClick,
                         onCredentialsClick = onCredentialsClick,
                         onStatsClick = onStatsClick,
+                        onAbuseClick = onAbuseClick,
                         onPowerAction = { pendingAction = it },
                     )
                 },
@@ -275,6 +279,7 @@ private fun DetailOverflowMenu(
     onReinstallClick: () -> Unit,
     onCredentialsClick: () -> Unit,
     onStatsClick: () -> Unit,
+    onAbuseClick: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -306,6 +311,13 @@ private fun DetailOverflowMenu(
                     onStatsClick()
                 },
                 text = { Text(stringResource(R.string.stats_title)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onAbuseClick()
+                },
+                text = { Text(stringResource(R.string.abuse_title)) },
             )
             DropdownMenuItem(
                 onClick = {

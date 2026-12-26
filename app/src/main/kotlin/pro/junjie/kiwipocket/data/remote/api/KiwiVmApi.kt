@@ -147,4 +147,48 @@ interface KiwiVmApi {
         @Field("veid") veid: String,
         @Field("api_key") apiKey: String,
     ): ResponseBody
+
+    // ---------- 以下为滥用与暂停处理接口 ----------
+
+    /** 获取暂停（滥用）详情：暂停记录、滥用积分与投诉文本。 */
+    @FormUrlEncoded
+    @POST("v1/getSuspensionDetails")
+    suspend fun getSuspensionDetails(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 获取待处理的政策违规记录。 */
+    @FormUrlEncoded
+    @POST("v1/getPolicyViolations")
+    suspend fun getPolicyViolations(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 清除指定滥用记录并尝试恢复 VPS（仅 is_soft=1 的记录可操作）。 */
+    @FormUrlEncoded
+    @POST("v1/unsuspend")
+    suspend fun unsuspend(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("record_id") recordId: Long,
+    ): ResponseBody
+
+    /** 将指定违规标记为已处理，避免被暂停。 */
+    @FormUrlEncoded
+    @POST("v1/resolvePolicyViolation")
+    suspend fun resolvePolicyViolation(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("record_id") recordId: Long,
+    ): ResponseBody
+
+    /** 获取 API 速率限制状态（15 分钟 / 24 小时窗口剩余积分）。 */
+    @FormUrlEncoded
+    @POST("v1/getRateLimitStatus")
+    suspend fun getRateLimitStatus(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
 }

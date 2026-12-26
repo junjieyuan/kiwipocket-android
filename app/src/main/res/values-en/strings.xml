@@ -72,6 +72,42 @@
     <string name="stats_audit_title">Audit Log</string>
     <string name="stats_audit_empty">No audit entries</string>
 
+    <!-- Abuse & suspension -->
+    <string name="abuse_title">Abuse &amp; Suspension</string>
+    <string name="abuse_no_data">Load failed or no data</string>
+    <string name="abuse_rate_limit_title">API Rate Limit</string>
+    <string name="abuse_rate_limit_15min">Points remaining (15-min window)</string>
+    <string name="abuse_rate_limit_24h">Points remaining (24-hour window)</string>
+    <string name="abuse_suspension_title">Suspension Records</string>
+    <string name="abuse_suspension_count">Suspensions this year</string>
+    <string name="abuse_points_usage">Abuse points</string>
+    <string name="abuse_points_usage_format">%1$s / %2$s (used / limit)</string>
+    <string name="abuse_points_format">Abuse points: %1$s</string>
+    <string name="abuse_no_suspensions">No pending suspension records</string>
+    <string name="abuse_unsuspend">Unsuspend</string>
+    <string name="abuse_unsuspend_contact_support">This record must be handled via support; it cannot be unsuspended through the API</string>
+    <string name="abuse_unsuspend_success">Unsuspend request submitted; recovery may take a moment</string>
+    <string name="abuse_confirm_unsuspend_title">Confirm Unsuspend</string>
+    <string name="abuse_confirm_unsuspend_message">This clears the abuse record and attempts to restore the VPS. Make sure the abuse issue has been handled. Continue?</string>
+    <string name="abuse_violations_title">Policy Violations</string>
+    <string name="abuse_no_violations">No pending violations</string>
+    <string name="abuse_resolve">Mark Resolved</string>
+    <string name="abuse_resolve_contact_support">This record must be handled via support; it cannot be resolved through the API</string>
+    <string name="abuse_resolve_success">Marked as resolved</string>
+    <string name="abuse_confirm_resolve_title">Confirm Mark Resolved</string>
+    <string name="abuse_confirm_resolve_message">Marking this violation as resolved avoids suspending the VPS. Make sure the issue has been handled. Continue?</string>
+    <string name="abuse_suspend_at_format">Will be suspended at %1$s if unresolved</string>
+    <string name="abuse_created_at_format">Created: %1$s</string>
+    <string name="abuse_evidence_expand">View complaint details</string>
+    <string name="abuse_evidence_collapse">Hide complaint details</string>
+    <string name="abuse_flag_unknown">Unknown type</string>
+    <string name="abuse_flag_copyright">Copyright</string>
+    <string name="abuse_flag_spam">Spam</string>
+    <string name="abuse_flag_phishing">Phishing</string>
+    <string name="abuse_flag_malware">Malware</string>
+    <string name="abuse_flag_scanning">Scanning</string>
+    <string name="abuse_flag_ddos">DDoS</string>
+
     <string name="detail_action_in_progress">Action in progress…</string>
     <string name="action_force_stop">Force Stop</string>
     <string name="confirm_kill_title">Confirm Force Stop</string>

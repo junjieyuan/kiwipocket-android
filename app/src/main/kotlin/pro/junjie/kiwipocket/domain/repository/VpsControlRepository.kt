@@ -1,9 +1,12 @@
 package pro.junjie.kiwipocket.domain.repository
 
-import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
-import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
+import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
+import pro.junjie.kiwipocket.domain.model.PolicyViolation
+import pro.junjie.kiwipocket.domain.model.PowerAction
+import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
+import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
@@ -57,4 +60,21 @@ interface VpsControlRepository {
 
     /** 获取审计日志（按时间倒序，最新在前）。 */
     suspend fun fetchAuditLog(instanceId: Long): List<AuditLogEntry>
+
+    // ---------- 以下为滥用与暂停处理接口 ----------
+
+    /** 获取暂停（滥用）详情。 */
+    suspend fun fetchSuspensionDetails(instanceId: Long): SuspensionDetails
+
+    /** 获取待处理的政策违规记录。 */
+    suspend fun fetchPolicyViolations(instanceId: Long): List<PolicyViolation>
+
+    /** 清除指定滥用记录并尝试恢复 VPS（[recordId] 来自 [fetchSuspensionDetails]）。 */
+    suspend fun unsuspend(instanceId: Long, recordId: Long)
+
+    /** 将指定违规标记为已处理（[recordId] 来自 [fetchPolicyViolations]）。 */
+    suspend fun resolvePolicyViolation(instanceId: Long, recordId: Long)
+
+    /** 获取 API 速率限制状态。 */
+    suspend fun fetchRateLimitStatus(instanceId: Long): RateLimitStatus
 }
