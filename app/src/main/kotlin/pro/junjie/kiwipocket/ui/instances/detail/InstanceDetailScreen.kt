@@ -476,9 +476,6 @@ private fun ResourceUsageSection(
                 LinearProgressIndicator(
                     progress = { ratio },
                     modifier = Modifier.fillMaxWidth(),
-                    // material3 1.4（M3 Expressive）默认会在轨道右端绘制一个与进度
-                    // 同色的「停止指示器」圆点，此处显式禁用，恢复经典进度条外观
-                    drawStopIndicator = {},
                 )
             }
         }
@@ -517,8 +514,6 @@ private fun ResourceUsageSection(
                 LinearProgressIndicator(
                     progress = { ratio },
                     modifier = Modifier.fillMaxWidth(),
-                    // 禁用默认「停止指示器」圆点，同上方流量用量进度条
-                    drawStopIndicator = {},
                 )
             }
         }
