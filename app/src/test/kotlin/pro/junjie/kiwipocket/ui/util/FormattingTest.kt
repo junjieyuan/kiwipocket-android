@@ -71,14 +71,14 @@ class FormattingTest {
     @Test
     fun `formatLoadAverage 按 1_5_15 分钟格式展示`() {
         assertEquals(
-            "0.42 / 0.35 / 0.30",
+            "1m 0.42 / 5m 0.35 / 15m 0.30",
             Formatting.formatLoadAverage(LoadAverage(0.42f, 0.35f, 0.30f)),
         )
         // 缺失字段显示占位符
-        assertEquals("— / 0.35 / —", Formatting.formatLoadAverage(LoadAverage(null, 0.35f, null)))
+        assertEquals("— / 5m 0.35 / —", Formatting.formatLoadAverage(LoadAverage(null, 0.35f, null)))
         // 负载可以超过 1（多核机器上甚至远超核心数），不做封顶
         assertEquals(
-            "12.50 / 8.33 / 7.01",
+            "1m 12.50 / 5m 8.33 / 15m 7.01",
             Formatting.formatLoadAverage(LoadAverage(12.5f, 8.33f, 7.01f)),
         )
     }

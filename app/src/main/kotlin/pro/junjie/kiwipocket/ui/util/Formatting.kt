@@ -36,10 +36,16 @@ object Formatting {
         return (used.toDouble() / quota.toDouble()).coerceIn(0.0, 1.0).toFloat()
     }
 
-    /** 将负载均值格式化为「1 分钟 / 5 分钟 / 15 分钟」，缺失字段显示占位符。 */
+    /**
+     * 将负载均值格式化为带时间窗标签的形式，如「1m 0.42 / 5m 0.35 / 15m 0.30」，
+     * 避免只显示三个数字难以对应时间窗；缺失字段显示占位符。
+     */
     fun formatLoadAverage(load: LoadAverage): String =
-        listOf(load.load1, load.load5, load.load15)
-            .joinToString(" / ") { value ->
-                value?.let { String.format(Locale.getDefault(), "%.2f", it) } ?: "—"
-            }
+        listOf(
+            load.load1 to "1m",
+            load.load5 to "5m",
+            load.load15 to "15m",
+        ).joinToString(" / ") { (value, window) ->
+            value?.let { "$window ${String.format(Locale.getDefault(), "%.2f", it)}" } ?: "—"
+        }
 }

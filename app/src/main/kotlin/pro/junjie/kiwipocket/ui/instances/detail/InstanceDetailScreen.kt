@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -33,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,6 +46,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -431,25 +436,17 @@ private fun StatusSection(
             } else {
                 statusLabel(serviceInfo?.status)
             }
-        if (statusText == null) {
-            // 骨架值与标签同行显示，避免加载前后行数变化导致内容跳动
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.detail_status),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SkeletonPlaceholder(Modifier.width(64.dp), height = 14.dp)
-            }
-        } else {
-            InfoRow(stringResource(R.string.detail_status), statusText)
+        // 加载期间各字段行始终存在：无值时同行显示骨架块，
+        // 保证数据到达前后行数与行高一致，避免内容被挤动
+        InfoRow(stringResource(R.string.detail_status), statusText, isValueLoading = statusText == null)
+        val hostname = serviceInfo?.hostname
+        if (hostname != null || isServiceInfoLoading) {
+            InfoRow(stringResource(R.string.detail_hostname), hostname, isValueLoading = hostname == null)
         }
-        serviceInfo?.hostname?.let { InfoRow(stringResource(R.string.detail_hostname), it) }
-        serviceInfo?.mainIp?.let { InfoRow(stringResource(R.string.detail_ip), it) }
+        val mainIp = serviceInfo?.mainIp
+        if (mainIp != null || isServiceInfoLoading) {
+            InfoRow(stringResource(R.string.detail_ip), mainIp, isValueLoading = mainIp == null)
+        }
         InfoRow(stringResource(R.string.detail_veid), veid)
     }
 }
@@ -485,9 +482,6 @@ private fun ResourceUsageSection(
                 LinearProgressIndicator(
                     progress = { ratio },
                     modifier = Modifier.fillMaxWidth(),
-                    // material3 1.4（M3 Expressive）默认会在轨道右端绘制一个与进度
-                    // 同色的「停止指示器」圆点，此处显式禁用，恢复经典进度条外观
-                    drawStopIndicator = {},
                 )
             }
         }
@@ -526,29 +520,16 @@ private fun ResourceUsageSection(
                 LinearProgressIndicator(
                     progress = { ratio },
                     modifier = Modifier.fillMaxWidth(),
-                    // 禁用默认「停止指示器」圆点，同上方流量用量进度条
-                    drawStopIndicator = {},
                 )
             }
         }
         val load = serviceInfo?.loadAverage
         if (load != null) {
             // 解析后的 1/5/15 分钟负载均值，而非原始 loadavg 字符串
-            InfoRow(stringResource(R.string.detail_load_average), Formatting.formatLoadAverage(load))
+            LoadAverageRow(Formatting.formatLoadAverage(load))
         } else if (isServiceInfoLoading) {
-            // 负载仅实时接口有值，加载期间骨架值与标签同行显示，避免加载前后行数变化
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.detail_load_average),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SkeletonPlaceholder(Modifier.weight(0.3f), height = 14.dp)
-            }
+            // 负载仅实时接口有值，加载期间同行显示骨架块，避免加载前后行数变化
+            LoadAverageRow(value = null, isValueLoading = true)
         }
     }
 }
@@ -582,15 +563,86 @@ private fun PowerActionConfirmDialog(
     )
 }
 
+/**
+ * 负载均值行：标签旁提供说明 tip（长按/悬停标签区域显示），
+ * 帮助理解 1m/5m/15m 负载均值的含义。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InfoRow(label: String, value: String?, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+private fun LoadAverageRow(
+    value: String?,
+    isValueLoading: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+            state = rememberTooltipState(),
+            tooltip = {
+                PlainTooltip {
+                    Text(stringResource(R.string.detail_load_average_tip))
+                }
+            },
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.detail_load_average),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.detail_load_average_tip),
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (value == null) {
+            if (isValueLoading) {
+                SkeletonPlaceholder(Modifier.fillMaxWidth(0.4f), height = 14.dp)
+            }
+        } else {
+            Text(text = value, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/**
+ * 信息行：左标签、右值。值为空且 [isValueLoading] 为 true 时，
+ * 右侧同行显示呼吸骨架块，保证加载前后行数与行高一致，避免内容跳动。
+ */
+@Composable
+private fun InfoRow(
+    label: String,
+    value: String?,
+    isValueLoading: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = value.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+        if (value == null) {
+            if (isValueLoading) {
+                SkeletonPlaceholder(Modifier.fillMaxWidth(0.4f), height = 14.dp)
+            }
+        } else {
+            Text(text = value, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
