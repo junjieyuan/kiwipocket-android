@@ -34,6 +34,11 @@ class MockKiwiVmInterceptor @Inject constructor(
                 path.endsWith("updateSshKeys") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("getRawUsageStats") -> rawUsageStatsJson()
                 path.endsWith("getAuditLog") -> auditLogJson()
+                path.endsWith("getSuspensionDetails") -> suspensionDetailsJson()
+                path.endsWith("getPolicyViolations") -> policyViolationsJson()
+                path.endsWith("getRateLimitStatus") -> rateLimitStatusJson()
+                path.endsWith("unsuspend") || path.endsWith("resolvePolicyViolation") ->
+                    """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
@@ -154,6 +159,46 @@ class MockKiwiVmInterceptor @Inject constructor(
           ]
         }
         """.trimIndent()
+
+    /** getSuspensionDetails 演示响应：1 条可 API 解除的暂停记录 + 投诉文本。 */
+    private fun suspensionDetailsJson(): String =
+        """
+        {
+          "error": 0,
+          "suspension_count": 1,
+          "total_abuse_points": 10,
+          "max_abuse_points": 50,
+          "suspensions": [
+            {"record_id": 101, "flag": "spam", "is_soft": 1, "evidence_record_id": 201, "abuse_points": 10}
+          ],
+          "evidence": {"201": "Spam complaint details from the abuse team (mock)."}
+        }
+        """.trimIndent()
+
+    /** getPolicyViolations 演示响应：1 条可 API 标记的违规记录。 */
+    private fun policyViolationsJson(): String =
+        """
+        {
+          "error": 0,
+          "total_abuse_points": 10,
+          "max_abuse_points": 50,
+          "policy_violations": [
+            {
+              "record_id": 301,
+              "timestamp": 1767139200,
+              "suspend_at": 1767312000,
+              "flag": "phishing",
+              "is_soft": 1,
+              "abuse_points": 20,
+              "evidence_data": "Phishing report details (mock)."
+            }
+          ]
+        }
+        """.trimIndent()
+
+    /** getRateLimitStatus 演示响应。 */
+    private fun rateLimitStatusJson(): String =
+        """{"error": 0, "remaining_points_15min": 90, "remaining_points_24h": 850}"""
 
     private companion object {
         val JSON_MEDIA_TYPE = "application/json".toMediaType()

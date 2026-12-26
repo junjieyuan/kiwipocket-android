@@ -16,8 +16,11 @@ import org.junit.Test
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
+import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.PowerAction
+import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
+import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
@@ -63,6 +66,16 @@ class ReinstallViewModelTest {
         override suspend fun fetchRawUsageStats(instanceId: Long): List<UsageStatPoint> = error("unused")
 
         override suspend fun fetchAuditLog(instanceId: Long): List<AuditLogEntry> = error("unused")
+
+        override suspend fun fetchSuspensionDetails(instanceId: Long): SuspensionDetails = error("unused")
+
+        override suspend fun fetchPolicyViolations(instanceId: Long): List<PolicyViolation> = error("unused")
+
+        override suspend fun unsuspend(instanceId: Long, recordId: Long) = error("unused")
+
+        override suspend fun resolvePolicyViolation(instanceId: Long, recordId: Long) = error("unused")
+
+        override suspend fun fetchRateLimitStatus(instanceId: Long): RateLimitStatus = error("unused")
     }
 
     @Before

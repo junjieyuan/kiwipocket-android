@@ -74,6 +74,42 @@
     <string name="stats_audit_title">审计日志</string>
     <string name="stats_audit_empty">暂无审计记录</string>
 
+    <!-- 滥用与暂停 -->
+    <string name="abuse_title">滥用与暂停</string>
+    <string name="abuse_no_data">加载失败或无数据</string>
+    <string name="abuse_rate_limit_title">API 速率限制</string>
+    <string name="abuse_rate_limit_15min">15 分钟窗口剩余积分</string>
+    <string name="abuse_rate_limit_24h">24 小时窗口剩余积分</string>
+    <string name="abuse_suspension_title">暂停记录</string>
+    <string name="abuse_suspension_count">本年度暂停次数</string>
+    <string name="abuse_points_usage">滥用积分</string>
+    <string name="abuse_points_usage_format">%1$s / %2$s（已用 / 上限）</string>
+    <string name="abuse_points_format">滥用积分：%1$s</string>
+    <string name="abuse_no_suspensions">当前没有待处理的暂停记录</string>
+    <string name="abuse_unsuspend">解除暂停</string>
+    <string name="abuse_unsuspend_contact_support">该记录需联系客服处理，无法通过 API 解除</string>
+    <string name="abuse_unsuspend_success">解除请求已提交，VPS 恢复可能需要少量时间</string>
+    <string name="abuse_confirm_unsuspend_title">确认解除暂停</string>
+    <string name="abuse_confirm_unsuspend_message">将清除该滥用记录并尝试恢复 VPS。请确认已处理相关滥用问题。确定继续吗？</string>
+    <string name="abuse_violations_title">政策违规</string>
+    <string name="abuse_no_violations">当前没有待处理的违规记录</string>
+    <string name="abuse_resolve">标记已处理</string>
+    <string name="abuse_resolve_contact_support">该记录需联系客服处理，无法通过 API 标记</string>
+    <string name="abuse_resolve_success">已标记为已处理</string>
+    <string name="abuse_confirm_resolve_title">确认标记已处理</string>
+    <string name="abuse_confirm_resolve_message">标记该违规为已处理可避免 VPS 被暂停。请确认已处理相关问题。确定继续吗？</string>
+    <string name="abuse_suspend_at_format">若不处理，将于 %1$s 被暂停</string>
+    <string name="abuse_created_at_format">记录时间：%1$s</string>
+    <string name="abuse_evidence_expand">查看投诉详情</string>
+    <string name="abuse_evidence_collapse">收起投诉详情</string>
+    <string name="abuse_flag_unknown">未知类型</string>
+    <string name="abuse_flag_copyright">版权侵权</string>
+    <string name="abuse_flag_spam">垃圾邮件</string>
+    <string name="abuse_flag_phishing">钓鱼网站</string>
+    <string name="abuse_flag_malware">恶意软件</string>
+    <string name="abuse_flag_scanning">网络扫描</string>
+    <string name="abuse_flag_ddos">DDoS 攻击</string>
+
     <string name="detail_action_in_progress">操作执行中…</string>
     <string name="action_force_stop">强制关机</string>
     <string name="confirm_kill_title">确认强制关机</string>

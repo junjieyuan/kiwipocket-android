@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,6 +65,7 @@ class DefaultVpsControlRepositoryTest {
         var lastApiKey: String? = null
         var lastOs: String? = null
         var lastSshKeys: String? = null
+        var lastRecordId: Long? = null
         var getServiceInfoCalls = 0
         var getLiveServiceInfoCalls = 0
         var startCalls = 0
@@ -77,6 +79,11 @@ class DefaultVpsControlRepositoryTest {
         var resetRootPasswordCalls = 0
         var getRawUsageStatsCalls = 0
         var getAuditLogCalls = 0
+        var getSuspensionDetailsCalls = 0
+        var getPolicyViolationsCalls = 0
+        var unsuspendCalls = 0
+        var resolvePolicyViolationCalls = 0
+        var getRateLimitStatusCalls = 0
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -88,6 +95,10 @@ class DefaultVpsControlRepositoryTest {
         var resetRootPasswordResponse: String? = "{}"
         var rawUsageStatsResponse: String? = "{}"
         var auditLogResponse: String? = "{}"
+        var suspensionDetailsResponse: String? = "{}"
+        var policyViolationsResponse: String? = "{}"
+        var rateLimitStatusResponse: String? = "{}"
+        var abuseActionResponse: String? = """{"error":0}"""
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -177,6 +188,38 @@ class DefaultVpsControlRepositoryTest {
             getAuditLogCalls++
             record(veid, apiKey)
             return respond(auditLogResponse)
+        }
+
+        override suspend fun getSuspensionDetails(veid: String, apiKey: String): ResponseBody {
+            getSuspensionDetailsCalls++
+            record(veid, apiKey)
+            return respond(suspensionDetailsResponse)
+        }
+
+        override suspend fun getPolicyViolations(veid: String, apiKey: String): ResponseBody {
+            getPolicyViolationsCalls++
+            record(veid, apiKey)
+            return respond(policyViolationsResponse)
+        }
+
+        override suspend fun unsuspend(veid: String, apiKey: String, recordId: Long): ResponseBody {
+            unsuspendCalls++
+            lastRecordId = recordId
+            record(veid, apiKey)
+            return respond(abuseActionResponse)
+        }
+
+        override suspend fun resolvePolicyViolation(veid: String, apiKey: String, recordId: Long): ResponseBody {
+            resolvePolicyViolationCalls++
+            lastRecordId = recordId
+            record(veid, apiKey)
+            return respond(abuseActionResponse)
+        }
+
+        override suspend fun getRateLimitStatus(veid: String, apiKey: String): ResponseBody {
+            getRateLimitStatusCalls++
+            record(veid, apiKey)
+            return respond(rateLimitStatusResponse)
         }
     }
 
@@ -522,5 +565,109 @@ class DefaultVpsControlRepositoryTest {
         assertTrue(e is KiwiVmException)
         assertEquals(404, (e as KiwiVmException).errorCode)
     }
+
+    @Test
+    fun `fetchSuspensionDetails 映射记录、is_soft 与 evidence 映射`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    suspensionDetailsResponse =
+                        """
+                        {
+                          "error": 0,
+                          "suspension_count": 2,
+                          "total_abuse_points": 30,
+                          "max_abuse_points": 50,
+                          "suspensions": [
+                            {"record_id": 101, "flag": "spam", "is_soft": 1, "evidence_record_id": 201, "abuse_points": 10},
+                            {"record_id": 102, "flag": "ddos", "is_soft": 0, "abuse_points": 20},
+                            {"flag": "copyright", "is_soft": 1}
+                          ],
+                          "evidence": {"201": "complaint text", "not-a-number": "dropped"}
+                        }
+                        """.trimIndent()
+                }
+            val details = repository(api = api).fetchSuspensionDetails(instanceId = 1)
+            assertEquals(1, api.getSuspensionDetailsCalls)
+            assertEquals(2, details.suspensionCount)
+            assertEquals(30L, details.totalAbusePoints)
+            assertEquals(50L, details.maxAbusePoints)
+            // 无 record_id 的记录被过滤
+            assertEquals(2, details.suspensions.size)
+            assertTrue(details.suspensions[0].isSoft)
+            assertFalse(details.suspensions[1].isSoft)
+            assertEquals(201L, details.suspensions[0].evidenceRecordId)
+            assertEquals("complaint text", details.evidence[201L])
+            // 非数字键的 evidence 条目被丢弃
+            assertEquals(1, details.evidence.size)
+        }
+
+    @Test
+    fun `fetchPolicyViolations 映射违规记录并过滤无 record_id 项`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    policyViolationsResponse =
+                        """
+                        {
+                          "error": 0,
+                          "total_abuse_points": 20,
+                          "max_abuse_points": 50,
+                          "policy_violations": [
+                            {"record_id": 301, "timestamp": 100, "suspend_at": 200, "flag": "phishing",
+                             "is_soft": 1, "abuse_points": 20, "evidence_data": "details"},
+                            {"flag": "spam", "is_soft": 1}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val violations = repository(api = api).fetchPolicyViolations(instanceId = 1)
+            assertEquals(1, api.getPolicyViolationsCalls)
+            assertEquals(1, violations.size)
+            assertEquals(301L, violations[0].recordId)
+            assertTrue(violations[0].isSoft)
+            assertEquals(200L, violations[0].suspendAtEpochSeconds)
+            assertEquals("details", violations[0].evidenceData)
+        }
+
+    @Test
+    fun `unsuspend 与 resolvePolicyViolation 透传 record_id 并校验凭证`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            val repo = repository(api = api)
+            repo.unsuspend(instanceId = 1, recordId = 101)
+            assertEquals(1, api.unsuspendCalls)
+            assertEquals(101L, api.lastRecordId)
+            repo.resolvePolicyViolation(instanceId = 1, recordId = 301)
+            assertEquals(1, api.resolvePolicyViolationCalls)
+            assertEquals(301L, api.lastRecordId)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
+        }
+
+    @Test
+    fun `unsuspend 服务端错误时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply {
+                abuseActionResponse = """{"error":7,"message":"Record not soft-suspendable"}"""
+            }
+        val (_, e) = runAndCatch { repository(api = api).unsuspend(instanceId = 1, recordId = 101) }
+        assertTrue(e is KiwiVmException)
+        assertEquals(7, (e as KiwiVmException).errorCode)
+        assertTrue(e.message!!.contains("Record not soft-suspendable"))
+    }
+
+    @Test
+    fun `fetchRateLimitStatus 映射两个窗口剩余积分`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    rateLimitStatusResponse = """{"error":0,"remaining_points_15min":90,"remaining_points_24h":850}"""
+                }
+            val status = repository(api = api).fetchRateLimitStatus(instanceId = 1)
+            assertEquals(1, api.getRateLimitStatusCalls)
+            assertEquals(90L, status.remainingPoints15min)
+            assertEquals(850L, status.remainingPoints24h)
+        }
 
 }

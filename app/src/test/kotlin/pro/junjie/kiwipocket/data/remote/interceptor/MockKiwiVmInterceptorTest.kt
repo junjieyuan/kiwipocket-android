@@ -14,6 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import pro.junjie.kiwipocket.data.remote.dto.AuditLogDto
 import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
+import pro.junjie.kiwipocket.data.remote.dto.GetPolicyViolationsDto
+import pro.junjie.kiwipocket.data.remote.dto.GetSuspensionDetailsDto
+import pro.junjie.kiwipocket.data.remote.dto.RateLimitStatusDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.RawUsageStatsDto
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
@@ -201,6 +204,52 @@ class MockKiwiVmInterceptorTest {
         assertEquals(3, entries.size)
         assertEquals("power", entries[0].type)
         assertNotNull(entries[0].description)
+    }
+
+    @Test
+    fun `mock 开启时 getSuspensionDetails 响应可被 DTO 解析且映射出记录与证据`() {
+        val chain = chainFor("v1/getSuspensionDetails", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<GetSuspensionDetailsDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        val details = dto.toDomain()
+        assertEquals(1, details.suspensions.size)
+        assertEquals(101L, details.suspensions[0].recordId)
+        assertTrue(details.suspensions[0].isSoft)
+        assertEquals("Spam complaint details from the abuse team (mock).", details.evidence[201L])
+    }
+
+    @Test
+    fun `mock 开启时 getPolicyViolations 响应可被 DTO 解析且映射出记录`() {
+        val chain = chainFor("v1/getPolicyViolations", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<GetPolicyViolationsDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        val violations = dto.toDomain()
+        assertEquals(1, violations.size)
+        assertEquals(301L, violations[0].recordId)
+        assertTrue(violations[0].isSoft)
+    }
+
+    @Test
+    fun `mock 开启时 getRateLimitStatus 响应可被 DTO 解析`() {
+        val chain = chainFor("v1/getRateLimitStatus", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<RateLimitStatusDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        val status = dto.toDomain()
+        assertEquals(90L, status.remainingPoints15min)
+        assertEquals(850L, status.remainingPoints24h)
+    }
+
+    @Test
+    fun `mock 开启时 unsuspend 与 resolvePolicyViolation 返回成功`() {
+        listOf("v1/unsuspend", "v1/resolvePolicyViolation").forEach { path ->
+            val chain = chainFor(path, enabled = true)
+            val response = interceptor(enabled = true).intercept(chain)
+            val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+            assertEquals(0, dto.error)
+        }
     }
 
     @Test

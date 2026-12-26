@@ -23,3 +23,6 @@ import kotlinx.serialization.Serializable
 
 /** 统计页（详细用量 / 审计日志）。 */
 @Serializable data class Stats(val instanceId: Long) : NavKey
+
+/** 滥用与暂停处理页。 */
+@Serializable data class Abuse(val instanceId: Long) : NavKey
