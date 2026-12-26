@@ -22,6 +22,7 @@ import pro.junjie.kiwipocket.domain.model.LoadAverage
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.VpsInstance
 import pro.junjie.kiwipocket.domain.repository.InstanceRepository
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
@@ -76,6 +77,12 @@ class InstanceDetailViewModelTest {
         override suspend fun fetchAvailableOs(instanceId: Long): AvailableOsInfo = error("unused")
 
         override suspend fun reinstallOs(instanceId: Long, os: String): ReinstallResult = error("unused")
+
+        override suspend fun fetchSshKeys(instanceId: Long): SshKeysInfo = error("unused")
+
+        override suspend fun updateSshKeys(instanceId: Long, sshKeys: String) = error("unused")
+
+        override suspend fun resetRootPassword(instanceId: Long): String = error("unused")
     }
 
     @Before

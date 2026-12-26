@@ -9,9 +9,14 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
+import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
+import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
+import pro.junjie.kiwipocket.data.remote.dto.ResetRootPasswordDto
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
@@ -110,6 +115,61 @@ class MockKiwiVmInterceptorTest {
     @Test
     fun `mock 开启时电源操作返回成功`() {
         val chain = chainFor("v1/restart", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+    }
+
+    @Test
+    fun `mock 开启时强制关机返回成功`() {
+        val chain = chainFor("v1/kill", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+    }
+
+    @Test
+    fun `mock 开启时 getAvailableOS 响应可被 DTO 解析`() {
+        val chain = chainFor("v1/getAvailableOS", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<AvailableOsDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        assertEquals("almalinux-10-x86_64", dto.installed)
+        assertTrue(dto.templates.contains("debian-12"))
+    }
+
+    @Test
+    fun `mock 开启时 reinstallOS 响应可被 DTO 解析`() {
+        val chain = chainFor("v1/reinstallOS", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<ReinstallOsDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        assertEquals("mock-generated-password", dto.rootPassword)
+        assertEquals(22, dto.sshPort)
+    }
+
+    @Test
+    fun `mock 开启时 resetRootPassword 响应可被 DTO 解析`() {
+        val chain = chainFor("v1/resetRootPassword", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<ResetRootPasswordDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        assertEquals("mock-new-password", dto.password)
+    }
+
+    @Test
+    fun `mock 开启时 getSshKeys 响应可被 DTO 解析`() {
+        val chain = chainFor("v1/getSshKeys", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<GetSshKeysDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        assertEquals("ssh-rsa AAAAB3NzaC1yc2EAAAMockVmKey root@demo-vps", dto.sshKeysPreferred)
+        assertNotNull(dto.shortenedSshKeysPreferred)
+    }
+
+    @Test
+    fun `mock 开启时 updateSshKeys 返回成功`() {
+        val chain = chainFor("v1/updateSshKeys", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
         val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
         assertEquals(0, dto.error)

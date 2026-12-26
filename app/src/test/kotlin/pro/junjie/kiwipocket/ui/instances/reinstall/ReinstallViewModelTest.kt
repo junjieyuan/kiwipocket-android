@@ -18,6 +18,7 @@ import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
 
 /** [ReinstallViewModel] 测试：OS 列表加载、默认选中、重装提交与错误路径。 */
@@ -50,6 +51,12 @@ class ReinstallViewModelTest {
             reinstallError?.let { throw it }
             return reinstallResult ?: error("no result configured")
         }
+
+        override suspend fun fetchSshKeys(instanceId: Long): SshKeysInfo = error("unused")
+
+        override suspend fun updateSshKeys(instanceId: Long, sshKeys: String) = error("unused")
+
+        override suspend fun resetRootPassword(instanceId: Long): String = error("unused")
     }
 
     @Before

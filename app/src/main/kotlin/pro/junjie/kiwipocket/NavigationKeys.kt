@@ -17,3 +17,6 @@ import kotlinx.serialization.Serializable
 
 /** 重装系统页。 */
 @Serializable data class ReinstallInstance(val instanceId: Long) : NavKey
+
+/** 凭证管理页（SSH 密钥 / root 密码）。 */
+@Serializable data class Credentials(val instanceId: Long) : NavKey

@@ -88,4 +88,45 @@ interface KiwiVmApi {
         @Field("api_key") apiKey: String,
         @Field("os") os: String,
     ): ResponseBody
+
+    // ---------- 以下为凭证管理接口 ----------
+
+    /**
+     * 重置 root 密码。
+     *
+     * 响应中的 `password` 为敏感凭证，严禁写入日志（见 MaskingHttpLogger），
+     * 仅由 UI 一次性展示，不持久化。
+     */
+    @FormUrlEncoded
+    @POST("v1/resetRootPassword")
+    suspend fun resetRootPassword(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /**
+     * 获取 SSH 密钥（VEID 级 / 账户级 / 实例级，及缩短展示版本）。
+     *
+     * 响应中的密钥字段同样经 MaskingHttpLogger 脱敏，不写入日志。
+     */
+    @FormUrlEncoded
+    @POST("v1/getSshKeys")
+    suspend fun getSshKeys(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /**
+     * 更新实例级（per-VM）SSH 密钥。
+     *
+     * 覆盖账单门户设置的实例级密钥，并在此后重装系统时写入
+     * `/root/.ssh/authorized_keys`。`sshKeys` 为敏感内容，经表单字段提交并脱敏记日志。
+     */
+    @FormUrlEncoded
+    @POST("v1/updateSshKeys")
+    suspend fun updateSshKeys(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("ssh_keys") sshKeys: String,
+    ): ResponseBody
 }

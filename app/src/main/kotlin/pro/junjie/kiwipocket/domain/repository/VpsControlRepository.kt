@@ -4,6 +4,7 @@ import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 
 /**
  * 对实例发起 KiwiVM API 请求。凭证仅在本层内部解密使用，绝不向上传递或写入日志。
@@ -29,4 +30,21 @@ interface VpsControlRepository {
 
     /** 重装操作系统（[os] 需来自 [fetchAvailableOs] 的模板列表）。 */
     suspend fun reinstallOs(instanceId: Long, os: String): ReinstallResult
+
+    // ---------- 以下为凭证管理接口 ----------
+
+    /** 获取 SSH 密钥（VEID 级 / 账户级 / 实例级）。 */
+    suspend fun fetchSshKeys(instanceId: Long): SshKeysInfo
+
+    /**
+     * 更新实例级（per-VM）SSH 密钥。覆盖账单门户设置，并在此后重装时写入 authorized_keys。
+     */
+    suspend fun updateSshKeys(instanceId: Long, sshKeys: String)
+
+    /**
+     * 重置 root 密码，返回新生成的密码。
+     *
+     * 安全说明：返回值属敏感凭证，仅由 UI 一次性展示，不记日志、不持久化。
+     */
+    suspend fun resetRootPassword(instanceId: Long): String
 }

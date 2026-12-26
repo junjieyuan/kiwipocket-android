@@ -2,6 +2,7 @@ package pro.junjie.kiwipocket.data.remote.interceptor
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -48,6 +49,34 @@ class MaskingHttpLoggerTest {
     fun `响应中的 password 字段被脱敏`() {
         val masked = logger.mask("""{"error":0,"password":"newpass123"}""")
         assertEquals("""{"error":0,"password":"***"}""", masked)
+    }
+
+    @Test
+    fun `getSshKeys 响应中的三级密钥及缩短版本被脱敏`() {
+        val json =
+            """
+            {"error":0,"ssh_keys_veid":"secret-veid-key","ssh_keys_user":"secret-user-key","
+            "ssh_keys_preferred":"secret-vm-key","shortened_ssh_keys_veid":"secret-veid-short",
+            "shortened_ssh_keys_user":"secret-user-short","shortened_ssh_keys_preferred":"secret-vm-short"}
+            """
+                .replace(Regex("\\s+"), "")
+        val masked = logger.mask(json)
+        assertFalse(masked.contains("secret-veid-key"))
+        assertFalse(masked.contains("secret-user-key"))
+        assertFalse(masked.contains("secret-vm-key"))
+        assertFalse(masked.contains("secret-veid-short"))
+        assertFalse(masked.contains("secret-user-short"))
+        assertFalse(masked.contains("secret-vm-short"))
+        // 键名保留，值被替换
+        assertTrue(masked.contains("\"ssh_keys_veid\":\"***\""))
+        assertTrue(masked.contains("\"shortened_ssh_keys_preferred\":\"***\""))
+    }
+
+    @Test
+    fun `updateSshKeys 表单参数中的 ssh_keys 被脱敏`() {
+        val masked = logger.mask("veid=1234567&api_key=private_xyz&ssh_keys=ssh-rsa%20AAAAB3NzaC1yc2E...")
+        assertEquals("veid=***&api_key=***&ssh_keys=***", masked)
+        assertFalse(masked.contains("AAAAB3NzaC1yc2E"))
     }
 
     @Test

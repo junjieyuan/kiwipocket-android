@@ -63,6 +63,7 @@ class DefaultVpsControlRepositoryTest {
         var lastVeid: String? = null
         var lastApiKey: String? = null
         var lastOs: String? = null
+        var lastSshKeys: String? = null
         var getServiceInfoCalls = 0
         var getLiveServiceInfoCalls = 0
         var startCalls = 0
@@ -71,12 +72,18 @@ class DefaultVpsControlRepositoryTest {
         var killCalls = 0
         var getAvailableOSCalls = 0
         var reinstallOSCalls = 0
+        var getSshKeysCalls = 0
+        var updateSshKeysCalls = 0
+        var resetRootPasswordCalls = 0
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
         var powerResponse: String? = """{"error":0}"""
         var availableOsResponse: String? = "{}"
         var reinstallResponse: String? = "{}"
+        var sshKeysResponse: String? = "{}"
+        var updateSshKeysResponse: String? = """{"error":0}"""
+        var resetRootPasswordResponse: String? = "{}"
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -135,6 +142,25 @@ class DefaultVpsControlRepositoryTest {
             lastOs = os
             record(veid, apiKey)
             return respond(reinstallResponse)
+        }
+
+        override suspend fun resetRootPassword(veid: String, apiKey: String): ResponseBody {
+            resetRootPasswordCalls++
+            record(veid, apiKey)
+            return respond(resetRootPasswordResponse)
+        }
+
+        override suspend fun getSshKeys(veid: String, apiKey: String): ResponseBody {
+            getSshKeysCalls++
+            record(veid, apiKey)
+            return respond(sshKeysResponse)
+        }
+
+        override suspend fun updateSshKeys(veid: String, apiKey: String, sshKeys: String): ResponseBody {
+            updateSshKeysCalls++
+            lastSshKeys = sshKeys
+            record(veid, apiKey)
+            return respond(updateSshKeysResponse)
         }
     }
 
@@ -323,6 +349,81 @@ class DefaultVpsControlRepositoryTest {
         assertTrue(e is KiwiVmException)
         assertEquals(1, (e as KiwiVmException).errorCode)
         assertTrue(e.message!!.contains("Invalid OS template"))
+    }
+
+    @Test
+    fun `fetchSshKeys 正确映射三级密钥与缩短版本`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    sshKeysResponse =
+                        """
+                        {
+                          "error": 0,
+                          "ssh_keys_veid": "veid-key",
+                          "ssh_keys_user": "user-key",
+                          "ssh_keys_preferred": "vm-key",
+                          "shortened_ssh_keys_veid": "veid-key-short",
+                          "shortened_ssh_keys_user": "user-key-short",
+                          "shortened_ssh_keys_preferred": "vm-key-short"
+                        }
+                        """.trimIndent()
+                }
+            val info = repository(api = api).fetchSshKeys(instanceId = 1)
+            assertEquals(1, api.getSshKeysCalls)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
+            assertEquals("veid-key", info.veidKeys)
+            assertEquals("user-key", info.userKeys)
+            assertEquals("vm-key", info.preferredKeys)
+            assertEquals("veid-key-short", info.shortenedVeidKeys)
+            assertEquals("user-key-short", info.shortenedUserKeys)
+            assertEquals("vm-key-short", info.shortenedPreferredKeys)
+        }
+
+    @Test
+    fun `updateSshKeys 透传密钥参数并校验凭证`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            repository(api = api).updateSshKeys(instanceId = 1, sshKeys = "ssh-rsa AAAA... new")
+            assertEquals(1, api.updateSshKeysCalls)
+            assertEquals("ssh-rsa AAAA... new", api.lastSshKeys)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
+        }
+
+    @Test
+    fun `updateSshKeys 服务端错误时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply {
+                updateSshKeysResponse = """{"error":5,"message":"Invalid key format"}"""
+            }
+        val (_, e) = runAndCatch { repository(api = api).updateSshKeys(instanceId = 1, sshKeys = "garbage") }
+        assertTrue(e is KiwiVmException)
+        assertEquals(5, (e as KiwiVmException).errorCode)
+        assertTrue(e.message!!.contains("Invalid key format"))
+    }
+
+    @Test
+    fun `resetRootPassword 返回新密码并校验凭证`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    resetRootPasswordResponse = """{"error":0,"password":"fresh-password"}"""
+                }
+            val password = repository(api = api).resetRootPassword(instanceId = 1)
+            assertEquals(1, api.resetRootPasswordCalls)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
+            assertEquals("fresh-password", password)
+        }
+
+    @Test
+    fun `resetRootPassword 未返回密码时抛出异常`() {
+        val api = FakeKiwiVmApi().apply { resetRootPasswordResponse = """{"error":0}""" }
+        val (_, e) = runAndCatch { repository(api = api).resetRootPassword(instanceId = 1) }
+        assertTrue(e is KiwiVmException)
+        assertTrue(e!!.message!!.contains("服务端未返回新密码"))
     }
 
 }
