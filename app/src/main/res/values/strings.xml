@@ -57,6 +57,23 @@
     <string name="credentials_password_warning">请立即保存此密码；离开本页面后将无法再次查看。</string>
     <string name="credentials_dismiss_password">我已保存，隐藏密码</string>
 
+    <!-- 统计与日志 -->
+    <string name="stats_title">统计</string>
+    <string name="stats_usage_title">用量统计</string>
+    <string name="stats_no_data">暂无数据</string>
+    <string name="stats_network_in">流入</string>
+    <string name="stats_network_out">流出</string>
+    <string name="stats_chart_max_format">峰值：%1$s</string>
+    <string name="stats_total_in">总流入</string>
+    <string name="stats_total_out">总流出</string>
+    <string name="stats_cpu_avg">CPU 平均使用率</string>
+    <string name="stats_disk_read">磁盘读取</string>
+    <string name="stats_disk_write">磁盘写入</string>
+    <string name="stats_range">时间范围</string>
+    <string name="stats_range_format">%1$s ~ %2$s（%3$d 个采样点）</string>
+    <string name="stats_audit_title">审计日志</string>
+    <string name="stats_audit_empty">暂无审计记录</string>
+
     <string name="detail_action_in_progress">操作执行中…</string>
     <string name="action_force_stop">强制关机</string>
     <string name="confirm_kill_title">确认强制关机</string>

@@ -11,6 +11,7 @@ import pro.junjie.kiwipocket.ui.instances.credentials.CredentialsScreen
 import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
 import pro.junjie.kiwipocket.ui.instances.list.InstanceListScreen
 import pro.junjie.kiwipocket.ui.instances.reinstall.ReinstallScreen
+import pro.junjie.kiwipocket.ui.instances.stats.StatsScreen
 
 @Composable
 fun MainNavigation() {
@@ -43,6 +44,7 @@ fun MainNavigation() {
                         onDeleted = { backStack.removeLastOrNull() },
                         onReinstallClick = { backStack.add(ReinstallInstance(key.instanceId)) },
                         onCredentialsClick = { backStack.add(Credentials(key.instanceId)) },
+                        onStatsClick = { backStack.add(Stats(key.instanceId)) },
                     )
                 }
                 entry<AddInstance> {
@@ -62,6 +64,12 @@ fun MainNavigation() {
                 }
                 entry<Credentials> { key ->
                     CredentialsScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Stats> { key ->
+                    StatsScreen(
                         instanceId = key.instanceId,
                         onBack = { backStack.removeLastOrNull() },
                     )

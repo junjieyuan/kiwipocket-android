@@ -32,6 +32,8 @@ class MockKiwiVmInterceptor @Inject constructor(
                 path.endsWith("resetRootPassword") -> resetRootPasswordJson()
                 path.endsWith("getSshKeys") -> sshKeysJson()
                 path.endsWith("updateSshKeys") -> """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("getRawUsageStats") -> rawUsageStatsJson()
+                path.endsWith("getAuditLog") -> auditLogJson()
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
@@ -127,6 +129,29 @@ class MockKiwiVmInterceptor @Inject constructor(
           "shortened_ssh_keys_veid": "ssh-rsa AAAAB3…",
           "shortened_ssh_keys_user": "ssh-ed25519 AAAAC3…",
           "shortened_ssh_keys_preferred": "ssh-rsa AAAAB3…"
+        }
+        """.trimIndent()
+
+    /** getRawUsageStats 演示响应：24 个小时采样点（字段名与真实响应一致）。 */
+    private fun rawUsageStatsJson(): String {
+        val baseTimestamp = 1_767_139_200L // 演示用固定时间戳，避免 mock 输出随运行时间变化
+        val points =
+            (0 until 24).joinToString(",") { i ->
+                """{"timestamp":${baseTimestamp + i * 3600},"cpu_usage":${5 + (i * 7) % 55},"network_in_bytes":${104_857_600 + i * 1_048_576},"network_out_bytes":${52_428_800 + i * 524_288},"disk_read_bytes":10485760,"disk_write_bytes":5242880}"""
+            }
+        return """{"error":0,"vm_type":"kvm","data":[$points]}"""
+    }
+
+    /** getAuditLog 演示响应（使用 log 键，与 Swift 客户端核实的结构一致）。 */
+    private fun auditLogJson(): String =
+        """
+        {
+          "error": 0,
+          "log": [
+            {"timestamp": 1767222000, "type": "power", "ip": "198.51.100.100", "details": "Instance restarted via KiwiVM"},
+            {"timestamp": 1767139200, "type": "reinstall", "details": "OS reinstalled: debian-12"},
+            {"timestamp": 1767052800, "type": "power", "ip": "198.51.100.100", "details": "Instance started via KiwiVM"}
+          ]
         }
         """.trimIndent()
 

@@ -12,8 +12,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pro.junjie.kiwipocket.data.remote.dto.AuditLogDto
 import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
+import pro.junjie.kiwipocket.data.remote.dto.RawUsageStatsDto
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
 import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
 import pro.junjie.kiwipocket.data.remote.dto.ResetRootPasswordDto
@@ -173,6 +175,32 @@ class MockKiwiVmInterceptorTest {
         val response = interceptor(enabled = true).intercept(chain)
         val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
         assertEquals(0, dto.error)
+    }
+
+    @Test
+    fun `mock 开启时 getRawUsageStats 响应可被 DTO 解析且映射出采样点`() {
+        val chain = chainFor("v1/getRawUsageStats", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<RawUsageStatsDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        assertEquals("kvm", dto.vmType)
+        assertEquals(24, dto.data.size)
+        val points = dto.toDomain()
+        assertEquals(24, points.size)
+        // 采样点按时间升序
+        assertTrue(points.last().timestampEpochSeconds > points.first().timestampEpochSeconds)
+    }
+
+    @Test
+    fun `mock 开启时 getAuditLog 响应可被 DTO 解析且映射出记录`() {
+        val chain = chainFor("v1/getAuditLog", enabled = true)
+        val response = interceptor(enabled = true).intercept(chain)
+        val dto = json.decodeFromString<AuditLogDto>(response.body!!.string())
+        assertEquals(0, dto.error)
+        val entries = dto.toDomain()
+        assertEquals(3, entries.size)
+        assertEquals("power", entries[0].type)
+        assertNotNull(entries[0].description)
     }
 
     @Test

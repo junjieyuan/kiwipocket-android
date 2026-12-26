@@ -28,7 +28,17 @@ object Formatting {
         return dateFormat.format(Date(epochSeconds * 1000))
     }
 
+    /** 将 Unix 秒时间戳格式化为本地日期时间（MM-dd HH:mm），用于统计采样点与审计日志。 */
+    fun formatDateTime(epochSeconds: Long?): String {
+        if (epochSeconds == null || epochSeconds <= 0) return "—"
+        return dateTimeFormat.format(Date(epochSeconds * 1000))
+    }
+
+    /** 将百分比数值格式化为 "xx.x%"（如 CPU 使用率）。 */
+    fun formatPercent(value: Double): String = String.format(Locale.getDefault(), "%.1f%%", value)
+
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private val dateTimeFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
 
     /** 计算已用 / 配额的比例（0f..1f），配额无效时返回 null。 */
     fun usageRatio(used: Long?, quota: Long?): Float? {

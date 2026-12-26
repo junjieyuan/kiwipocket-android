@@ -9,8 +9,10 @@ import okhttp3.ResponseBody
 import pro.junjie.kiwipocket.data.local.crypto.CredentialCipher
 import pro.junjie.kiwipocket.data.local.db.InstanceDao
 import pro.junjie.kiwipocket.data.remote.api.KiwiVmApi
+import pro.junjie.kiwipocket.data.remote.dto.AuditLogDto
 import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.KiwiVmResponse
+import pro.junjie.kiwipocket.data.remote.dto.RawUsageStatsDto
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
 import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
 import pro.junjie.kiwipocket.data.remote.dto.ResetRootPasswordDto
@@ -19,11 +21,13 @@ import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.KiwiVmException
+import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
+import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
 import java.io.IOException
 import javax.inject.Inject
@@ -136,6 +140,28 @@ class DefaultVpsControlRepository @Inject constructor(
         // 新密码为敏感凭证：仅放入返回值由 UI 一次性展示，不记日志、不持久化。
         val dto = parseBody(body, ResetRootPasswordDto.serializer())
         return dto.password ?: throw KiwiVmException(dto.error, "服务端未返回新密码")
+    }
+
+    override suspend fun fetchRawUsageStats(instanceId: Long): List<UsageStatPoint> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getRawUsageStats(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, RawUsageStatsDto.serializer()).toDomain()
+    }
+
+    override suspend fun fetchAuditLog(instanceId: Long): List<AuditLogEntry> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getAuditLog(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, AuditLogDto.serializer()).toDomain()
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */

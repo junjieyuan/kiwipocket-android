@@ -2,9 +2,11 @@ package pro.junjie.kiwipocket.domain.repository
 
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
+import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
+import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 
 /**
  * 对实例发起 KiwiVM API 请求。凭证仅在本层内部解密使用，绝不向上传递或写入日志。
@@ -47,4 +49,12 @@ interface VpsControlRepository {
      * 安全说明：返回值属敏感凭证，仅由 UI 一次性展示，不记日志、不持久化。
      */
     suspend fun resetRootPassword(instanceId: Long): String
+
+    // ---------- 以下为统计与日志接口 ----------
+
+    /** 获取详细用量统计（采样点按时间升序）。 */
+    suspend fun fetchRawUsageStats(instanceId: Long): List<UsageStatPoint>
+
+    /** 获取审计日志（按时间倒序，最新在前）。 */
+    suspend fun fetchAuditLog(instanceId: Long): List<AuditLogEntry>
 }

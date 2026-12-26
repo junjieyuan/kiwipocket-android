@@ -166,6 +166,42 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `getRawUsageStats` | 详细用量统计（同 KiwiVM 面板 Detailed Statistics） |
 | `getAuditLog` | 审计日志数组（同 KiwiVM 面板 Audit Log） |
 
+### getRawUsageStats 响应结构（经第三方客户端实现交叉核实）
+
+```json
+{
+  "error": 0,
+  "vm_type": "kvm",
+  "data": [
+    {
+      "timestamp": 1767139200,
+      "cpu_usage": 12,
+      "network_in_bytes": 104857600,
+      "network_out_bytes": 52428800,
+      "disk_read_bytes": 10485760,
+      "disk_write_bytes": 5242880
+    }
+  ]
+}
+```
+
+- `data` 为采样点数组（`timestamp` 为 UNIX 秒）；`cpu_usage` 为百分比；其余为采样周期内的字节数。
+- 本项目 DTO 全部字段可空 + `ignoreUnknownKeys`，容忍服务端版本差异；无 `timestamp` 的残缺点会被过滤。
+
+### getAuditLog 响应结构（经第三方客户端实现交叉核实）
+
+```json
+{
+  "error": 0,
+  "log": [
+    {"timestamp": 1767222000, "type": "power", "ip": "1.2.3.4", "details": "Instance restarted"}
+  ]
+}
+```
+
+- 不同实现报告的数组键名不一致（`log` / `audit_log`）、描述字段不一致（`details` / `description`），
+  本项目 DTO 同时解析两者并归一，避免字段漂移导致功能失效。
+
 ## 滥用与暂停处理
 
 | 调用 | 参数 | 说明 |
@@ -200,4 +236,5 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `kill` | ✅ 已接入（电源操作区「强制关机」） |
 | `getAvailableOS` / `reinstallOS` | ✅ 已接入（重装页） |
 | `getSshKeys` / `updateSshKeys` / `resetRootPassword` | ✅ 已接入（凭证管理页） |
-| 快照 / 备份 / 迁移 / 私有网络 / rDNS / ISO / 统计 / 滥用处理 / 通知 / Shell | ❌ 未接入（按需实现） |
+| `getRawUsageStats` / `getAuditLog` | ✅ 已接入（统计页） |
+| 快照 / 备份 / 迁移 / 私有网络 / rDNS / ISO / 滥用处理 / 通知 / Shell | ❌ 未接入（按需实现） |

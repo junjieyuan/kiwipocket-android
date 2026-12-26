@@ -20,3 +20,6 @@ import kotlinx.serialization.Serializable
 
 /** 凭证管理页（SSH 密钥 / root 密码）。 */
 @Serializable data class Credentials(val instanceId: Long) : NavKey
+
+/** 统计页（详细用量 / 审计日志）。 */
+@Serializable data class Stats(val instanceId: Long) : NavKey
