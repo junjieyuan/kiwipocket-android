@@ -39,6 +39,14 @@ class MockKiwiVmInterceptor @Inject constructor(
                 path.endsWith("getRateLimitStatus") -> rateLimitStatusJson()
                 path.endsWith("unsuspend") || path.endsWith("resolvePolicyViolation") ->
                     """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("setHostname") || path.endsWith("setPTR") ->
+                    """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("ipv6/add") -> """{"error":0,"assigned_subnet":"2001:db8:1::/64"}"""
+                path.endsWith("ipv6/delete") -> """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("privateIp/getAvailableIps") ->
+                    """{"error":0,"available_ips":["10.0.0.3","10.0.0.4","10.0.0.5"]}"""
+                path.endsWith("privateIp/assign") -> """{"error":0,"assigned_ips":["10.0.0.3"]}"""
+                path.endsWith("privateIp/delete") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
@@ -66,6 +74,9 @@ class MockKiwiVmInterceptor @Inject constructor(
           "data_counter": 32212254720,
           "data_next_reset": 1767225600,
           "ip_addresses": ["198.51.100.100", "2001:db8::1"],
+          "private_ip_addresses": ["10.0.0.2"],
+          "ptr": {"198.51.100.100": "demo-vps.example.com"},
+          "plan_max_ipv6s": 2,
           "suspended": false,
           "policy_violation": false
         }
@@ -85,6 +96,9 @@ class MockKiwiVmInterceptor @Inject constructor(
           "data_counter": 32212254720,
           "data_next_reset": 1767225600,
           "ip_addresses": ["198.51.100.100", "2001:db8::1"],
+          "private_ip_addresses": ["10.0.0.2"],
+          "ptr": {"198.51.100.100": "demo-vps.example.com"},
+          "plan_max_ipv6s": 2,
           "suspended": false,
           "policy_violation": false,
           "ve_status": "running",

@@ -15,6 +15,10 @@ import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.KiwiVmResponse
 import pro.junjie.kiwipocket.data.remote.dto.GetPolicyViolationsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSuspensionDetailsDto
+import pro.junjie.kiwipocket.data.remote.dto.Ipv6AddDto
+import pro.junjie.kiwipocket.data.remote.dto.NetworkActionDto
+import pro.junjie.kiwipocket.data.remote.dto.PrivateIpAssignDto
+import pro.junjie.kiwipocket.data.remote.dto.PrivateIpAvailableDto
 import pro.junjie.kiwipocket.data.remote.dto.RateLimitStatusDto
 import pro.junjie.kiwipocket.data.remote.dto.RawUsageStatsDto
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
@@ -224,6 +228,84 @@ class DefaultVpsControlRepository @Inject constructor(
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
         return parseBody(body, RateLimitStatusDto.serializer()).toDomain()
+    }
+
+    override suspend fun setHostname(instanceId: Long, hostname: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.setHostname(veid, apiKey, hostname)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, NetworkActionDto.serializer())
+    }
+
+    override suspend fun setPtr(instanceId: Long, ip: String, ptr: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.setPTR(veid, apiKey, ip, ptr)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, NetworkActionDto.serializer())
+    }
+
+    override suspend fun addIpv6(instanceId: Long): String {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.ipv6Add(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        val dto = parseBody(body, Ipv6AddDto.serializer())
+        return dto.assignedSubnet ?: throw KiwiVmException(dto.error, "服务端未返回新分配的 IPv6 子网")
+    }
+
+    override suspend fun deleteIpv6(instanceId: Long, subnet: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.ipv6Delete(veid, apiKey, subnet)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, NetworkActionDto.serializer())
+    }
+
+    override suspend fun fetchAvailablePrivateIps(instanceId: Long): List<String> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.privateIpGetAvailableIps(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, PrivateIpAvailableDto.serializer()).availableIps
+    }
+
+    override suspend fun assignPrivateIp(instanceId: Long, ip: String?): List<String> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.privateIpAssign(veid, apiKey, ip)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, PrivateIpAssignDto.serializer()).assignedIps
+    }
+
+    override suspend fun deletePrivateIp(instanceId: Long, ip: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.privateIpDelete(veid, apiKey, ip)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, NetworkActionDto.serializer())
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */

@@ -77,4 +77,31 @@ interface VpsControlRepository {
 
     /** 获取 API 速率限制状态。 */
     suspend fun fetchRateLimitStatus(instanceId: Long): RateLimitStatus
+
+    // ---------- 以下为网络设置接口 ----------
+
+    /** 设置主机名。 */
+    suspend fun setHostname(instanceId: Long, hostname: String)
+
+    /** 为指定 IP 设置 rDNS（PTR）记录。 */
+    suspend fun setPtr(instanceId: Long, ip: String, ptr: String)
+
+    /** 分配新的 IPv6 /64 子网，返回子网地址。 */
+    suspend fun addIpv6(instanceId: Long): String
+
+    /** 释放指定 IPv6 /64 子网。 */
+    suspend fun deleteIpv6(instanceId: Long, subnet: String)
+
+    /** 获取可分配的私有 IP 列表。 */
+    suspend fun fetchAvailablePrivateIps(instanceId: Long): List<String>
+
+    /**
+     * 分配私有 IP，返回成功分配的 IP 列表。
+     *
+     * @param ip 指定 IP；为 null 时由服务端随机分配。
+     */
+    suspend fun assignPrivateIp(instanceId: Long, ip: String?): List<String>
+
+    /** 删除指定私有 IP。 */
+    suspend fun deletePrivateIp(instanceId: Long, ip: String)
 }

@@ -8,6 +8,7 @@ import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +67,11 @@ class DefaultVpsControlRepositoryTest {
         var lastOs: String? = null
         var lastSshKeys: String? = null
         var lastRecordId: Long? = null
+        var lastHostname: String? = null
+        var lastPtrIp: String? = null
+        var lastPtr: String? = null
+        var lastPrivateIp: String? = null
+        var lastAssignIp: String? = null
         var getServiceInfoCalls = 0
         var getLiveServiceInfoCalls = 0
         var startCalls = 0
@@ -84,6 +90,13 @@ class DefaultVpsControlRepositoryTest {
         var unsuspendCalls = 0
         var resolvePolicyViolationCalls = 0
         var getRateLimitStatusCalls = 0
+        var setHostnameCalls = 0
+        var setPTRCalls = 0
+        var ipv6AddCalls = 0
+        var ipv6DeleteCalls = 0
+        var privateIpGetAvailableIpsCalls = 0
+        var privateIpAssignCalls = 0
+        var privateIpDeleteCalls = 0
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -99,6 +112,10 @@ class DefaultVpsControlRepositoryTest {
         var policyViolationsResponse: String? = "{}"
         var rateLimitStatusResponse: String? = "{}"
         var abuseActionResponse: String? = """{"error":0}"""
+        var networkActionResponse: String? = """{"error":0}"""
+        var ipv6AddResponse: String? = "{}"
+        var privateIpAvailableResponse: String? = "{}"
+        var privateIpAssignResponse: String? = "{}"
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -220,6 +237,54 @@ class DefaultVpsControlRepositoryTest {
             getRateLimitStatusCalls++
             record(veid, apiKey)
             return respond(rateLimitStatusResponse)
+        }
+
+        override suspend fun setHostname(veid: String, apiKey: String, newHostname: String): ResponseBody {
+            setHostnameCalls++
+            lastHostname = newHostname
+            record(veid, apiKey)
+            return respond(networkActionResponse)
+        }
+
+        override suspend fun setPTR(veid: String, apiKey: String, ip: String, ptr: String): ResponseBody {
+            setPTRCalls++
+            lastPtrIp = ip
+            lastPtr = ptr
+            record(veid, apiKey)
+            return respond(networkActionResponse)
+        }
+
+        override suspend fun ipv6Add(veid: String, apiKey: String): ResponseBody {
+            ipv6AddCalls++
+            record(veid, apiKey)
+            return respond(ipv6AddResponse)
+        }
+
+        override suspend fun ipv6Delete(veid: String, apiKey: String, ip: String): ResponseBody {
+            ipv6DeleteCalls++
+            lastPrivateIp = ip
+            record(veid, apiKey)
+            return respond(networkActionResponse)
+        }
+
+        override suspend fun privateIpGetAvailableIps(veid: String, apiKey: String): ResponseBody {
+            privateIpGetAvailableIpsCalls++
+            record(veid, apiKey)
+            return respond(privateIpAvailableResponse)
+        }
+
+        override suspend fun privateIpAssign(veid: String, apiKey: String, ip: String?): ResponseBody {
+            privateIpAssignCalls++
+            lastAssignIp = ip
+            record(veid, apiKey)
+            return respond(privateIpAssignResponse)
+        }
+
+        override suspend fun privateIpDelete(veid: String, apiKey: String, ip: String): ResponseBody {
+            privateIpDeleteCalls++
+            lastPrivateIp = ip
+            record(veid, apiKey)
+            return respond(networkActionResponse)
         }
     }
 
@@ -655,6 +720,79 @@ class DefaultVpsControlRepositoryTest {
         assertTrue(e is KiwiVmException)
         assertEquals(7, (e as KiwiVmException).errorCode)
         assertTrue(e.message!!.contains("Record not soft-suspendable"))
+    }
+
+    @Test
+    fun `setHostname 与 setPTR 透传参数并校验凭证`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            val repo = repository(api = api)
+            repo.setHostname(instanceId = 1, hostname = "new.example.com")
+            assertEquals(1, api.setHostnameCalls)
+            assertEquals("new.example.com", api.lastHostname)
+            repo.setPtr(instanceId = 1, ip = "203.0.113.10", ptr = "ptr.example.com")
+            assertEquals(1, api.setPTRCalls)
+            assertEquals("203.0.113.10", api.lastPtrIp)
+            assertEquals("ptr.example.com", api.lastPtr)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
+        }
+
+    @Test
+    fun `addIpv6 返回新分配的子网`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    ipv6AddResponse = """{"error":0,"assigned_subnet":"2001:db8:1::/64"}"""
+                }
+            val subnet = repository(api = api).addIpv6(instanceId = 1)
+            assertEquals(1, api.ipv6AddCalls)
+            assertEquals("2001:db8:1::/64", subnet)
+        }
+
+    @Test
+    fun `addIpv6 未返回子网时抛出异常`() {
+        val api = FakeKiwiVmApi().apply { ipv6AddResponse = """{"error":0}""" }
+        val (_, e) = runAndCatch { repository(api = api).addIpv6(instanceId = 1) }
+        assertTrue(e is KiwiVmException)
+        assertTrue(e!!.message!!.contains("服务端未返回新分配的 IPv6 子网"))
+    }
+
+    @Test
+    fun `deleteIpv6 与 privateIp 系列透传 ip 参数`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    privateIpAvailableResponse = """{"error":0,"available_ips":["10.0.0.3","10.0.0.4"]}"""
+                    privateIpAssignResponse = """{"error":0,"assigned_ips":["10.0.0.3"]}"""
+                }
+            val repo = repository(api = api)
+            repo.deleteIpv6(instanceId = 1, subnet = "2001:db8::/64")
+            assertEquals(1, api.ipv6DeleteCalls)
+            assertEquals("2001:db8::/64", api.lastPrivateIp)
+            assertEquals(listOf("10.0.0.3", "10.0.0.4"), repo.fetchAvailablePrivateIps(instanceId = 1))
+            assertEquals(1, api.privateIpGetAvailableIpsCalls)
+            assertEquals(listOf("10.0.0.3"), repo.assignPrivateIp(instanceId = 1, ip = "10.0.0.3"))
+            assertEquals(1, api.privateIpAssignCalls)
+            assertEquals("10.0.0.3", api.lastAssignIp)
+            // ip 为 null 时透传 null（服务端随机分配）
+            repo.assignPrivateIp(instanceId = 1, ip = null)
+            assertNull(api.lastAssignIp)
+            repo.deletePrivateIp(instanceId = 1, ip = "10.0.0.3")
+            assertEquals(1, api.privateIpDeleteCalls)
+            assertEquals("10.0.0.3", api.lastPrivateIp)
+        }
+
+    @Test
+    fun `网络写操作服务端错误时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply {
+                networkActionResponse = """{"error":12,"message":"Private network not available"}"""
+            }
+        val (_, e) = runAndCatch { repository(api = api).deletePrivateIp(instanceId = 1, ip = "10.0.0.3") }
+        assertTrue(e is KiwiVmException)
+        assertEquals(12, (e as KiwiVmException).errorCode)
+        assertTrue(e.message!!.contains("Private network not available"))
     }
 
     @Test

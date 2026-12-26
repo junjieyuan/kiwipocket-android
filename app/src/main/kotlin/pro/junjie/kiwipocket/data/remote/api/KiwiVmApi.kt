@@ -191,4 +191,68 @@ interface KiwiVmApi {
         @Field("veid") veid: String,
         @Field("api_key") apiKey: String,
     ): ResponseBody
+
+    // ---------- 以下为网络设置接口 ----------
+
+    /** 设置主机名。 */
+    @FormUrlEncoded
+    @POST("v1/setHostname")
+    suspend fun setHostname(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("newHostname") newHostname: String,
+    ): ResponseBody
+
+    /** 为指定 IP 设置 rDNS（PTR）记录。 */
+    @FormUrlEncoded
+    @POST("v1/setPTR")
+    suspend fun setPTR(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("ip") ip: String,
+        @Field("ptr") ptr: String,
+    ): ResponseBody
+
+    /** 分配新的 IPv6 /64 子网。 */
+    @FormUrlEncoded
+    @POST("v1/ipv6/add")
+    suspend fun ipv6Add(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 释放指定 IPv6 /64 子网。 */
+    @FormUrlEncoded
+    @POST("v1/ipv6/delete")
+    suspend fun ipv6Delete(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("ip") ip: String,
+    ): ResponseBody
+
+    /** 获取可分配的私有 IP 列表。 */
+    @FormUrlEncoded
+    @POST("v1/privateIp/getAvailableIps")
+    suspend fun privateIpGetAvailableIps(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 分配私有 IP；[ip] 为空时由服务端随机分配。 */
+    @FormUrlEncoded
+    @POST("v1/privateIp/assign")
+    suspend fun privateIpAssign(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("ip") ip: String?,
+    ): ResponseBody
+
+    /** 删除指定私有 IP。 */
+    @FormUrlEncoded
+    @POST("v1/privateIp/delete")
+    suspend fun privateIpDelete(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("ip") ip: String,
+    ): ResponseBody
 }

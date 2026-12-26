@@ -108,6 +108,39 @@
     <string name="abuse_flag_scanning">Scanning</string>
     <string name="abuse_flag_ddos">DDoS</string>
 
+    <!-- Network settings -->
+    <string name="network_title">Network Settings</string>
+    <string name="network_hostname_title">Hostname</string>
+    <string name="network_current_hostname_format">Current hostname: %1$s</string>
+    <string name="network_new_hostname_label">New hostname</string>
+    <string name="network_save_hostname">Save hostname</string>
+    <string name="network_hostname_success">Hostname submitted</string>
+    <string name="network_ptr_title">rDNS (PTR records)</string>
+    <string name="network_no_ipv4">No IPv4 addresses</string>
+    <string name="network_ptr_row_format">%1$s: current %2$s</string>
+    <string name="network_ptr_unset">not set</string>
+    <string name="network_ptr_input_label">PTR record value</string>
+    <string name="network_ptr_success">PTR record submitted</string>
+    <string name="network_ipv6_title">IPv6 subnets (/64)</string>
+    <string name="network_ipv6_max_format">%1$d / %2$d subnets used</string>
+    <string name="network_ipv6_empty">No IPv6 subnets</string>
+    <string name="network_add_ipv6">Allocate new IPv6 subnet</string>
+    <string name="network_delete_ipv6">Release</string>
+    <string name="network_add_ipv6_success">New IPv6 subnet allocated; refresh to see it</string>
+    <string name="network_delete_ipv6_success">IPv6 subnet released</string>
+    <string name="network_confirm_delete_ipv6_title">Confirm Release IPv6 Subnet</string>
+    <string name="network_confirm_delete_ipv6_message">Subnet %1$s will become invalid immediately and cannot be recovered. Release it?</string>
+    <string name="network_private_ip_title">Private IPs</string>
+    <string name="network_private_ip_empty">No private IPs assigned</string>
+    <string name="network_delete_private_ip">Delete</string>
+    <string name="network_private_ip_select_label">Select a private IP to assign</string>
+    <string name="network_assign_selected">Assign selected</string>
+    <string name="network_assign_random">Assign random</string>
+    <string name="network_assign_private_ip_success">Private IP assigned</string>
+    <string name="network_delete_private_ip_success">Private IP deleted</string>
+    <string name="network_confirm_delete_private_ip_title">Confirm Delete Private IP</string>
+    <string name="network_confirm_delete_private_ip_message">Private IP %1$s will be removed from this instance. Delete it?</string>
+
     <string name="detail_action_in_progress">Action in progress…</string>
     <string name="action_force_stop">Force Stop</string>
     <string name="confirm_kill_title">Confirm Force Stop</string>
