@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +61,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pro.junjie.kiwipocket.R
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
@@ -564,8 +567,12 @@ private fun PowerActionConfirmDialog(
 }
 
 /**
- * 负载均值行：标签旁提供说明 tip（长按/悬停标签区域显示），
+ * 负载均值行：标签旁提供说明 tip，点击切换显示/隐藏，长按也可唤出，
  * 帮助理解 1m/5m/15m 负载均值的含义。
+ *
+ * material3 1.4 的 [TooltipBox] 内置手势仅处理长按/悬停，这里通过
+ * [TooltipBox.enableUserInput] 关闭内置手势，改用 combinedClickable
+ * 自行控制，避免点击与内置长按手势相互干扰。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -574,6 +581,8 @@ private fun LoadAverageRow(
     isValueLoading: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val tooltipState = rememberTooltipState()
+    val coroutineScope = rememberCoroutineScope()
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -581,7 +590,8 @@ private fun LoadAverageRow(
     ) {
         TooltipBox(
             positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
-            state = rememberTooltipState(),
+            state = tooltipState,
+            enableUserInput = false,
             tooltip = {
                 PlainTooltip {
                     Text(stringResource(R.string.detail_load_average_tip))
@@ -589,6 +599,17 @@ private fun LoadAverageRow(
             },
         ) {
             Row(
+                Modifier.combinedClickable(
+                    onClick = {
+                        // 点击切换 tip 显隐
+                        if (tooltipState.isVisible) {
+                            tooltipState.dismiss()
+                        } else {
+                            coroutineScope.launch { tooltipState.show() }
+                        }
+                    },
+                    onLongClick = { coroutineScope.launch { tooltipState.show() } },
+                ),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
