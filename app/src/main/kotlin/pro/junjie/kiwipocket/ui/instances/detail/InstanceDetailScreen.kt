@@ -568,12 +568,14 @@ private fun PowerActionConfirmDialog(
 
 /**
  * 负载均值行：标签旁提供说明 tip，点击切换显示/隐藏，长按也可唤出，
- * 帮助理解 1m/5m/15m 负载均值的含义。
+ * 帮助理解负载均值的含义。tip 使用持久化状态，不会因滚动/失焦自动关闭，
+ * 方便阅读，需再次点击收起。
  *
  * material3 1.4 的 [TooltipBox] 内置手势仅处理长按/悬停，这里通过
  * [TooltipBox.enableUserInput] 关闭内置手势，改用 combinedClickable
  * 自行控制，避免点击与内置长按手势相互干扰。
  */
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LoadAverageRow(
@@ -581,7 +583,9 @@ private fun LoadAverageRow(
     isValueLoading: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val tooltipState = rememberTooltipState()
+    // isPersistent：非持久化 tip 会在指针取消/失焦时自动 dismiss（如滚动页面），
+    // 持久化后只能由用户主动收起，保证有足够时间阅读
+    val tooltipState = rememberTooltipState(isPersistent = true)
     val coroutineScope = rememberCoroutineScope()
     Row(
         modifier.fillMaxWidth(),

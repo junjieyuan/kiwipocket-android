@@ -21,7 +21,7 @@
     <string name="detail_data_reset_format">下次重置：%1$s</string>
     <string name="detail_memory_usage_format">内存用量：%1$s / %2$s</string>
     <string name="detail_load_average">负载均值</string>
-    <string name="detail_load_average_tip">负载均值反映系统繁忙程度：1m / 5m / 15m 分别为最近 1、5、15 分钟内正在运行或等待 CPU 的任务数平均值。数值接近 CPU 核心数属正常，持续高于核心数说明系统过载。</string>
+    <string name="detail_load_average_tip">负载均值反映系统繁忙程度。数值接近 CPU 核心数属正常，持续高于核心数说明系统过载。</string>
     <string name="detail_reinstall">重装系统</string>
     <string name="reinstall_title">重装系统</string>
     <string name="reinstall_current_os_format">当前系统：%1$s</string>
