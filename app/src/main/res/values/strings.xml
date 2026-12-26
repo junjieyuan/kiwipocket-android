@@ -35,6 +35,28 @@
     <string name="reinstall_password_warning">请立即保存此密码；如丢失，可通过 resetRootPassword 重新生成。</string>
     <string name="reinstall_ssh_port_format">SSH 端口：%1$s</string>
     <string name="reinstall_notification_email_format">通知邮箱：%1$s</string>
+    <!-- 凭证管理 -->
+    <string name="credentials_title">凭证管理</string>
+    <string name="credentials_ssh_keys_title">SSH 密钥</string>
+    <string name="credentials_vm_keys">实例级密钥（优先）</string>
+    <string name="credentials_veid_keys">VEID 级密钥</string>
+    <string name="credentials_user_keys">账户级密钥</string>
+    <string name="credentials_keys_empty">未配置</string>
+    <string name="credentials_keys_hint">实例级密钥优先于账户级密钥；更新后将在下次重装系统时写入 /root/.ssh/authorized_keys，覆盖账单门户中的设置。</string>
+    <string name="credentials_update_keys">更新实例级密钥</string>
+    <string name="credentials_update_keys_label">SSH 公钥（可多行）</string>
+    <string name="credentials_confirm_update_title">确认更新 SSH 密钥</string>
+    <string name="credentials_confirm_update_message">更新后将覆盖账单门户中设置的实例级密钥，并在此后重装系统时生效。确定更新吗？</string>
+    <string name="credentials_keys_updated">SSH 密钥已更新</string>
+    <string name="credentials_root_password_title">Root 密码</string>
+    <string name="credentials_reset_password">重置 root 密码</string>
+    <string name="credentials_resetting">正在重置…</string>
+    <string name="credentials_confirm_reset_title">确认重置 root 密码</string>
+    <string name="credentials_confirm_reset_message">重置后旧密码立即失效，新密码仅展示一次。确定重置吗？</string>
+    <string name="credentials_new_password">新 root 密码</string>
+    <string name="credentials_password_warning">请立即保存此密码；离开本页面后将无法再次查看。</string>
+    <string name="credentials_dismiss_password">我已保存，隐藏密码</string>
+
     <string name="detail_action_in_progress">操作执行中…</string>
     <string name="action_force_stop">强制关机</string>
     <string name="confirm_kill_title">确认强制关机</string>

@@ -27,8 +27,13 @@ class MockKiwiVmInterceptor @Inject constructor(
             when {
                 path.endsWith("getLiveServiceInfo") -> liveServiceInfoJson()
                 path.endsWith("getServiceInfo") -> serviceInfoJson()
-                path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ->
-                    """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("getAvailableOS") -> availableOsJson()
+                path.endsWith("reinstallOS") -> reinstallOsJson()
+                path.endsWith("resetRootPassword") -> resetRootPasswordJson()
+                path.endsWith("getSshKeys") -> sshKeysJson()
+                path.endsWith("updateSshKeys") -> """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
+                    path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
             }
         return Response.Builder()
@@ -82,6 +87,46 @@ class MockKiwiVmInterceptor @Inject constructor(
           "ve_disk_quota_gb": "20",
           "ssh_port": 22,
           "live_hostname": "demo-vps"
+        }
+        """.trimIndent()
+
+    /** getAvailableOS 演示响应。 */
+    private fun availableOsJson(): String =
+        """
+        {
+          "error": 0,
+          "installed": "almalinux-10-x86_64",
+          "templates": ["almalinux-10-x86_64", "debian-12", "ubuntu-24.04"]
+        }
+        """.trimIndent()
+
+    /** reinstallOS 演示响应（mock 生成的假密码，非真实凭证）。 */
+    private fun reinstallOsJson(): String =
+        """
+        {
+          "error": 0,
+          "message": "OK (mock)",
+          "rootPassword": "mock-generated-password",
+          "sshPort": 22,
+          "notificationEmail": "demo@example.com"
+        }
+        """.trimIndent()
+
+    /** resetRootPassword 演示响应（mock 生成的假密码，非真实凭证）。 */
+    private fun resetRootPasswordJson(): String =
+        """{"error": 0, "message": "OK (mock)", "password": "mock-new-password"}"""
+
+    /** getSshKeys 演示响应（假密钥，仅用于演示展示与复制）。 */
+    private fun sshKeysJson(): String =
+        """
+        {
+          "error": 0,
+          "ssh_keys_veid": "ssh-rsa AAAAB3NzaC1yc2EAAAMockVeidKey demo@account",
+          "ssh_keys_user": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockUserKey demo@laptop",
+          "ssh_keys_preferred": "ssh-rsa AAAAB3NzaC1yc2EAAAMockVmKey root@demo-vps",
+          "shortened_ssh_keys_veid": "ssh-rsa AAAAB3…",
+          "shortened_ssh_keys_user": "ssh-ed25519 AAAAC3…",
+          "shortened_ssh_keys_preferred": "ssh-rsa AAAAB3…"
         }
         """.trimIndent()
 

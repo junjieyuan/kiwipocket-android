@@ -33,6 +33,28 @@
     <string name="reinstall_password_warning">Save this password now; if lost, a new one can be generated via resetRootPassword.</string>
     <string name="reinstall_ssh_port_format">SSH port: %1$s</string>
     <string name="reinstall_notification_email_format">Notification email: %1$s</string>
+    <!-- Credentials -->
+    <string name="credentials_title">Credentials</string>
+    <string name="credentials_ssh_keys_title">SSH Keys</string>
+    <string name="credentials_vm_keys">Per-VM keys (preferred)</string>
+    <string name="credentials_veid_keys">VEID-level keys</string>
+    <string name="credentials_user_keys">Account-level keys</string>
+    <string name="credentials_keys_empty">Not configured</string>
+    <string name="credentials_keys_hint">Per-VM keys take precedence over account-level keys; after updating, they will be written to /root/.ssh/authorized_keys on the next OS reinstall, overriding the billing portal settings.</string>
+    <string name="credentials_update_keys">Update per-VM keys</string>
+    <string name="credentials_update_keys_label">SSH public keys (multiple lines allowed)</string>
+    <string name="credentials_confirm_update_title">Confirm SSH Key Update</string>
+    <string name="credentials_confirm_update_message">This will override the per-VM keys set in the billing portal and take effect on the next OS reinstall. Update?</string>
+    <string name="credentials_keys_updated">SSH keys updated</string>
+    <string name="credentials_root_password_title">Root Password</string>
+    <string name="credentials_reset_password">Reset root password</string>
+    <string name="credentials_resetting">Resetting…</string>
+    <string name="credentials_confirm_reset_title">Confirm Root Password Reset</string>
+    <string name="credentials_confirm_reset_message">The old password becomes invalid immediately, and the new password is shown only once. Reset?</string>
+    <string name="credentials_new_password">New root password</string>
+    <string name="credentials_password_warning">Save this password now; it cannot be viewed again after leaving this page.</string>
+    <string name="credentials_dismiss_password">Saved, hide password</string>
+
     <string name="detail_action_in_progress">Action in progress…</string>
     <string name="action_force_stop">Force Stop</string>
     <string name="confirm_kill_title">Confirm Force Stop</string>

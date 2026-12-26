@@ -80,6 +80,7 @@ fun InstanceDetailScreen(
     /** 实例删除成功后的回调（通常用于返回列表页）。 */
     onDeleted: () -> Unit = {},
     onReinstallClick: () -> Unit = {},
+    onCredentialsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -93,6 +94,7 @@ fun InstanceDetailScreen(
         onEditClick = onEditClick,
         onDelete = { viewModel.deleteInstance(onDeleted) },
         onReinstallClick = onReinstallClick,
+        onCredentialsClick = onCredentialsClick,
         modifier = modifier,
     )
 }
@@ -107,6 +109,7 @@ internal fun InstanceDetail(
     onEditClick: () -> Unit = {},
     onDelete: () -> Unit = {},
     onReinstallClick: () -> Unit = {},
+    onCredentialsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -129,6 +132,7 @@ internal fun InstanceDetail(
                         onEditClick = onEditClick,
                         onDeleteClick = { showDeleteDialog = true },
                         onReinstallClick = onReinstallClick,
+                        onCredentialsClick = onCredentialsClick,
                         onPowerAction = { pendingAction = it },
                     )
                 },
@@ -265,6 +269,7 @@ private fun DetailOverflowMenu(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onReinstallClick: () -> Unit,
+    onCredentialsClick: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -282,6 +287,13 @@ private fun DetailOverflowMenu(
                     onEditClick()
                 },
                 text = { Text(stringResource(R.string.action_edit)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onCredentialsClick()
+                },
+                text = { Text(stringResource(R.string.credentials_title)) },
             )
             DropdownMenuItem(
                 onClick = {

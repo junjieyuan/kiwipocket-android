@@ -199,4 +199,5 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `start` / `stop` / `restart` | ✅ 已接入 |
 | `kill` | ✅ 已接入（电源操作区「强制关机」） |
 | `getAvailableOS` / `reinstallOS` | ✅ 已接入（重装页） |
+| `getSshKeys` / `updateSshKeys` / `resetRootPassword` | ✅ 已接入（凭证管理页） |
 | 快照 / 备份 / 迁移 / 私有网络 / rDNS / ISO / 统计 / 滥用处理 / 通知 / Shell | ❌ 未接入（按需实现） |

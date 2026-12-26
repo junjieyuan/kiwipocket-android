@@ -13,13 +13,17 @@ import pro.junjie.kiwipocket.data.remote.dto.AvailableOsDto
 import pro.junjie.kiwipocket.data.remote.dto.KiwiVmResponse
 import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
 import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
+import pro.junjie.kiwipocket.data.remote.dto.ResetRootPasswordDto
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
+import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
+import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
 import java.io.IOException
 import javax.inject.Inject
@@ -88,6 +92,50 @@ class DefaultVpsControlRepository @Inject constructor(
             sshPort = dto.sshPort,
             notificationEmail = dto.notificationEmail,
         )
+    }
+
+    override suspend fun fetchSshKeys(instanceId: Long): SshKeysInfo {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getSshKeys(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // 密钥属敏感凭证：仅放入返回值由 UI 一次性展示/复制，不记日志、不持久化。
+        val dto = parseBody(body, GetSshKeysDto.serializer())
+        return SshKeysInfo(
+            veidKeys = dto.sshKeysVeid,
+            userKeys = dto.sshKeysUser,
+            preferredKeys = dto.sshKeysPreferred,
+            shortenedVeidKeys = dto.shortenedSshKeysVeid,
+            shortenedUserKeys = dto.shortenedSshKeysUser,
+            shortenedPreferredKeys = dto.shortenedSshKeysPreferred,
+        )
+    }
+
+    override suspend fun updateSshKeys(instanceId: Long, sshKeys: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.updateSshKeys(veid, apiKey, sshKeys)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, UpdateSshKeysDto.serializer())
+    }
+
+    override suspend fun resetRootPassword(instanceId: Long): String {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.resetRootPassword(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // 新密码为敏感凭证：仅放入返回值由 UI 一次性展示，不记日志、不持久化。
+        val dto = parseBody(body, ResetRootPasswordDto.serializer())
+        return dto.password ?: throw KiwiVmException(dto.error, "服务端未返回新密码")
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */
