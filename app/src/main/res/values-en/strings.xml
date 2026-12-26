@@ -131,6 +131,7 @@
     <string name="network_confirm_delete_ipv6_title">Confirm Release IPv6 Subnet</string>
     <string name="network_confirm_delete_ipv6_message">Subnet %1$s will become invalid immediately and cannot be recovered. Release it?</string>
     <string name="network_private_ip_title">Private IPs</string>
+    <string name="network_private_ip_unsupported">Your plan or datacenter does not support private networking</string>
     <string name="network_private_ip_empty">No private IPs assigned</string>
     <string name="network_delete_private_ip">Delete</string>
     <string name="network_private_ip_select_label">Select a private IP to assign</string>

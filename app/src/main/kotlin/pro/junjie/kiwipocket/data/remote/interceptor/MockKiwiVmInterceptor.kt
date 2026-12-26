@@ -77,6 +77,8 @@ class MockKiwiVmInterceptor @Inject constructor(
           "private_ip_addresses": ["10.0.0.2"],
           "ptr": {"198.51.100.100": "demo-vps.example.com"},
           "plan_max_ipv6s": 2,
+          "plan_private_network_available": true,
+          "location_private_network_available": true,
           "suspended": false,
           "policy_violation": false
         }
@@ -99,6 +101,8 @@ class MockKiwiVmInterceptor @Inject constructor(
           "private_ip_addresses": ["10.0.0.2"],
           "ptr": {"198.51.100.100": "demo-vps.example.com"},
           "plan_max_ipv6s": 2,
+          "plan_private_network_available": true,
+          "location_private_network_available": true,
           "suspended": false,
           "policy_violation": false,
           "ve_status": "running",

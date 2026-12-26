@@ -171,6 +171,7 @@ internal fun Network(
                         HorizontalDivider()
 
                         PrivateIpSection(
+                            supported = uiState.privateNetworkSupported,
                             assignedIps = uiState.privateIpAddresses,
                             availableIps = uiState.availablePrivateIps,
                             selectedIp = selectedPrivateIp,
@@ -423,6 +424,7 @@ private fun Ipv6Section(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PrivateIpSection(
+    supported: Boolean = true,
     assignedIps: List<String>,
     availableIps: List<String>,
     selectedIp: String?,
@@ -440,6 +442,15 @@ private fun PrivateIpSection(
             text = stringResource(R.string.network_private_ip_title),
             style = MaterialTheme.typography.titleSmall,
         )
+        if (!supported) {
+            // 套餐 / 机房不支持私有网络：不展示分配入口，改用本地化提示。
+            Text(
+                text = stringResource(R.string.network_private_ip_unsupported),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
         if (assignedIps.isEmpty()) {
             Text(
                 text = stringResource(R.string.network_private_ip_empty),
