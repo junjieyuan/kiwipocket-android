@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -431,25 +430,17 @@ private fun StatusSection(
             } else {
                 statusLabel(serviceInfo?.status)
             }
-        if (statusText == null) {
-            // 骨架值与标签同行显示，避免加载前后行数变化导致内容跳动
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.detail_status),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SkeletonPlaceholder(Modifier.width(64.dp), height = 14.dp)
-            }
-        } else {
-            InfoRow(stringResource(R.string.detail_status), statusText)
+        // 加载期间各字段行始终存在：无值时同行显示骨架块，
+        // 保证数据到达前后行数与行高一致，避免内容被挤动
+        InfoRow(stringResource(R.string.detail_status), statusText, isValueLoading = statusText == null)
+        val hostname = serviceInfo?.hostname
+        if (hostname != null || isServiceInfoLoading) {
+            InfoRow(stringResource(R.string.detail_hostname), hostname, isValueLoading = hostname == null)
         }
-        serviceInfo?.hostname?.let { InfoRow(stringResource(R.string.detail_hostname), it) }
-        serviceInfo?.mainIp?.let { InfoRow(stringResource(R.string.detail_ip), it) }
+        val mainIp = serviceInfo?.mainIp
+        if (mainIp != null || isServiceInfoLoading) {
+            InfoRow(stringResource(R.string.detail_ip), mainIp, isValueLoading = mainIp == null)
+        }
         InfoRow(stringResource(R.string.detail_veid), veid)
     }
 }
@@ -536,19 +527,8 @@ private fun ResourceUsageSection(
             // 解析后的 1/5/15 分钟负载均值，而非原始 loadavg 字符串
             InfoRow(stringResource(R.string.detail_load_average), Formatting.formatLoadAverage(load))
         } else if (isServiceInfoLoading) {
-            // 负载仅实时接口有值，加载期间骨架值与标签同行显示，避免加载前后行数变化
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.detail_load_average),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SkeletonPlaceholder(Modifier.weight(0.3f), height = 14.dp)
-            }
+            // 负载仅实时接口有值，加载期间同行显示骨架块，避免加载前后行数变化
+            InfoRow(stringResource(R.string.detail_load_average), null, isValueLoading = true)
         }
     }
 }
@@ -582,15 +562,34 @@ private fun PowerActionConfirmDialog(
     )
 }
 
+/**
+ * 信息行：左标签、右值。值为空且 [isValueLoading] 为 true 时，
+ * 右侧同行显示呼吸骨架块，保证加载前后行数与行高一致，避免内容跳动。
+ */
 @Composable
-private fun InfoRow(label: String, value: String?, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+private fun InfoRow(
+    label: String,
+    value: String?,
+    isValueLoading: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = value.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+        if (value == null) {
+            if (isValueLoading) {
+                SkeletonPlaceholder(Modifier.fillMaxWidth(0.4f), height = 14.dp)
+            }
+        } else {
+            Text(text = value, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
