@@ -19,7 +19,7 @@
     <string name="detail_data_reset_format">Next reset: %1$s</string>
     <string name="detail_memory_usage_format">Memory usage: %1$s / %2$s</string>
     <string name="detail_load_average">Load Average</string>
-    <string name="detail_load_average_tip">Load average indicates how busy the system is: 1m / 5m / 15m are the average number of tasks running or waiting for CPU over the last 1, 5 and 15 minutes. Values close to the CPU core count are normal; consistently higher values mean the system is overloaded.</string>
+    <string name="detail_load_average_tip">Load average indicates how busy the system is. Values close to the CPU core count are normal; consistently higher values mean the system is overloaded.</string>
     <string name="detail_reinstall">Reinstall OS</string>
     <string name="reinstall_title">Reinstall OS</string>
     <string name="reinstall_current_os_format">Current OS: %1$s</string>
