@@ -274,6 +274,8 @@
     <string name="iso_unmount">Unmount Image</string>
     <string name="iso_mount_submitted">Image mount submitted; fully stop and start the instance to take effect</string>
     <string name="iso_unmount_submitted">Image unmount submitted; the instance will boot from main storage again</string>
+    <string name="iso_confirm_mount_title">Confirm Image Mount</string>
+    <string name="iso_confirm_mount_message">The instance will boot from image "%1$s" after a full stop and start; an incorrect path may prevent it from booting. Continue?</string>
     <string name="iso_confirm_unmount_title">Confirm Image Unmount</string>
     <string name="iso_confirm_unmount_message">After unmounting, the instance will boot from main storage again. Continue?</string>
 </resources>
