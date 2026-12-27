@@ -255,4 +255,93 @@ interface KiwiVmApi {
         @Field("api_key") apiKey: String,
         @Field("ip") ip: String,
     ): ResponseBody
+
+    // ---------- 以下为快照与备份接口 ----------
+
+    /** 创建快照；[description] 可选。快照异步生成，完成后通过邮件通知。 */
+    @FormUrlEncoded
+    @POST("v1/snapshot/create")
+    suspend fun snapshotCreate(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("description") description: String?,
+    ): ResponseBody
+
+    /** 获取快照列表。 */
+    @FormUrlEncoded
+    @POST("v1/snapshot/list")
+    suspend fun snapshotList(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 删除指定快照。 */
+    @FormUrlEncoded
+    @POST("v1/snapshot/delete")
+    suspend fun snapshotDelete(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("snapshot") snapshot: String,
+    ): ResponseBody
+
+    /**
+     * 从指定快照恢复（**覆盖全部数据**，不可撤销，调用前需用户明确确认）。
+     */
+    @FormUrlEncoded
+    @POST("v1/snapshot/restore")
+    suspend fun snapshotRestore(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("snapshot") snapshot: String,
+    ): ResponseBody
+
+    /** 切换快照 sticky 状态；[sticky] 1 = 永不清理，0 = 允许自动清理。 */
+    @FormUrlEncoded
+    @POST("v1/snapshot/toggleSticky")
+    suspend fun snapshotToggleSticky(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("snapshot") snapshot: String,
+        @Field("sticky") sticky: Int,
+    ): ResponseBody
+
+    /** 导出快照，返回用于跨实例传输的 token。 */
+    @FormUrlEncoded
+    @POST("v1/snapshot/export")
+    suspend fun snapshotExport(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("snapshot") snapshot: String,
+    ): ResponseBody
+
+    /**
+     * 从另一实例导入快照（需先在该实例上 export 获得 token）。
+     *
+     * 请求仍以本实例凭证发出；[sourceVeid] / [sourceToken] 为来源实例信息，非本实例凭证。
+     */
+    @FormUrlEncoded
+    @POST("v1/snapshot/import")
+    suspend fun snapshotImport(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("sourceVeid") sourceVeid: String,
+        @Field("sourceToken") sourceToken: String,
+    ): ResponseBody
+
+    /** 获取自动备份列表。 */
+    @FormUrlEncoded
+    @POST("v1/backup/list")
+    suspend fun backupList(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /** 将自动备份转为可恢复快照。 */
+    @FormUrlEncoded
+    @POST("v1/backup/copyToSnapshot")
+    suspend fun backupCopyToSnapshot(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("backupToken") backupToken: String,
+    ): ResponseBody
 }

@@ -187,4 +187,45 @@
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
     <string name="action_copy">复制</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_close">关闭</string>
+
+    <!-- 快照与备份 -->
+    <string name="snapshots_title">快照与备份</string>
+    <string name="snapshots_section_title">快照</string>
+    <string name="snapshots_empty">暂无快照</string>
+    <string name="snapshot_create">创建快照</string>
+    <string name="snapshot_import">导入快照</string>
+    <string name="snapshot_restore">恢复</string>
+    <string name="snapshot_sticky">置顶</string>
+    <string name="snapshot_unsticky">取消置顶</string>
+    <string name="snapshot_export">导出</string>
+    <string name="snapshot_sticky_badge">置顶</string>
+    <string name="snapshot_purges_in_format">%1$s 天后自动清理</string>
+    <string name="snapshot_create_title">创建快照</string>
+    <string name="snapshot_create_hint">快照异步生成，完成后将通过邮件通知。描述可选。</string>
+    <string name="snapshot_description_label">描述（可选）</string>
+    <string name="snapshot_create_submitted">快照创建已提交，完成后将邮件通知</string>
+    <string name="snapshot_delete_success">快照删除已提交</string>
+    <string name="snapshot_restore_submitted">快照恢复已提交，实例将重启并覆盖全部数据</string>
+    <string name="snapshot_sticky_on_success">快照已置顶，不会被自动清理</string>
+    <string name="snapshot_sticky_off_success">快照已取消置顶</string>
+    <string name="snapshot_confirm_restore_title">确认恢复快照</string>
+    <string name="snapshot_confirm_restore_message">恢复快照 %1$s 将覆盖实例全部数据且不可撤销，实例将自动重启。确定恢复吗？</string>
+    <string name="snapshot_confirm_delete_title">确认删除快照</string>
+    <string name="snapshot_confirm_delete_message">删除快照 %1$s 后不可恢复。确定删除吗？</string>
+    <string name="snapshot_import_title">导入快照</string>
+    <string name="snapshot_import_hint">输入来源实例的 veid 与其导出快照时获得的 token，将快照导入到当前实例。</string>
+    <string name="snapshot_import_veid_label">来源实例 veid</string>
+    <string name="snapshot_import_token_label">导出 token</string>
+    <string name="snapshot_import_submitted">快照导入已提交，完成后将邮件通知</string>
+    <string name="snapshot_export_title">导出 token</string>
+    <string name="snapshot_export_success">导出 token 已生成</string>
+    <string name="snapshot_export_hint">在目标实例的「导入快照」中使用以下 token。请妥善保管，关闭后不再展示。</string>
+    <string name="backups_section_title">自动备份</string>
+    <string name="backups_empty">暂无自动备份</string>
+    <string name="backup_copy_to_snapshot">转为快照</string>
+    <string name="backup_confirm_copy_title">确认转为快照</string>
+    <string name="backup_confirm_copy_message">将自动备份转为可恢复快照？转换异步执行，完成后可在快照列表中查看。</string>
+    <string name="backup_copy_submitted">备份转快照已提交，完成后可在快照列表中查看</string>
 </resources>

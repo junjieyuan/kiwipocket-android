@@ -16,13 +16,15 @@ import org.junit.Test
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
+import pro.junjie.kiwipocket.domain.model.Backup
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
-import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.Snapshot
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
+import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
 
@@ -90,6 +92,24 @@ class ReinstallViewModelTest {
         override suspend fun assignPrivateIp(instanceId: Long, ip: String?): List<String> = error("unused")
 
         override suspend fun deletePrivateIp(instanceId: Long, ip: String) = error("unused")
+
+        override suspend fun fetchSnapshots(instanceId: Long): List<Snapshot> = error("unused")
+
+        override suspend fun createSnapshot(instanceId: Long, description: String?) = error("unused")
+
+        override suspend fun deleteSnapshot(instanceId: Long, fileName: String) = error("unused")
+
+        override suspend fun restoreSnapshot(instanceId: Long, fileName: String) = error("unused")
+
+        override suspend fun toggleSnapshotSticky(instanceId: Long, fileName: String, sticky: Boolean) = error("unused")
+
+        override suspend fun exportSnapshot(instanceId: Long, fileName: String): String = error("unused")
+
+        override suspend fun importSnapshot(instanceId: Long, sourceVeid: String, sourceToken: String) = error("unused")
+
+        override suspend fun fetchBackups(instanceId: Long): List<Backup> = error("unused")
+
+        override suspend fun copyBackupToSnapshot(instanceId: Long, backupToken: String) = error("unused")
     }
 
     @Before

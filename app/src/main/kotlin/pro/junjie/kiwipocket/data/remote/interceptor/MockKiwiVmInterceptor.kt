@@ -47,6 +47,16 @@ class MockKiwiVmInterceptor @Inject constructor(
                     """{"error":0,"available_ips":["10.0.0.3","10.0.0.4","10.0.0.5"]}"""
                 path.endsWith("privateIp/assign") -> """{"error":0,"assigned_ips":["10.0.0.3"]}"""
                 path.endsWith("privateIp/delete") -> """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("snapshot/create") ->
+                    """{"error":0,"message":"OK (mock)","notificationEmail":"demo@example.com"}"""
+                path.endsWith("snapshot/list") -> snapshotListJson()
+                path.endsWith("snapshot/delete") || path.endsWith("snapshot/restore") ||
+                    path.endsWith("snapshot/toggleSticky") || path.endsWith("snapshot/import") ->
+                    """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("snapshot/export") ->
+                    """{"error":0,"message":"OK (mock)","token":"mock-export-token-8f3a1c"}"""
+                path.endsWith("backup/list") -> backupListJson()
+                path.endsWith("backup/copyToSnapshot") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
@@ -217,6 +227,51 @@ class MockKiwiVmInterceptor @Inject constructor(
     /** getRateLimitStatus 演示响应。 */
     private fun rateLimitStatusJson(): String =
         """{"error": 0, "remaining_points_15min": 90, "remaining_points_24h": 850}"""
+
+    /** snapshot/list 演示响应：1 个普通快照 + 1 个 sticky 快照。 */
+    private fun snapshotListJson(): String =
+        """
+        {
+          "error": 0,
+          "snapshots": [
+            {
+              "fileName": "snapshot-2026-01-01_12-00-00.tar.gz",
+              "os": "debian-12",
+              "description": "重装前备份",
+              "size": 3221225472,
+              "md5": "0123456789abcdef0123456789abcdef",
+              "sticky": 0,
+              "purgesIn": 6,
+              "downloadLink": "http://example.invalid/snapshot.tar.gz",
+              "downloadLinkSSL": "https://example.invalid/snapshot.tar.gz"
+            },
+            {
+              "fileName": "snapshot-2025-12-01_08-00-00.tar.gz",
+              "os": "ubuntu-24.04",
+              "size": 2147483648,
+              "md5": "fedcba9876543210fedcba9876543210",
+              "sticky": 1
+            }
+          ]
+        }
+        """.trimIndent()
+
+    /** backup/list 演示响应。 */
+    private fun backupListJson(): String =
+        """
+        {
+          "error": 0,
+          "backups": [
+            {
+              "backupToken": "mock-backup-token-1",
+              "size": 1073741824,
+              "os": "debian-12",
+              "md5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "timestamp": 1767139200
+            }
+          ]
+        }
+        """.trimIndent()
 
     private companion object {
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
