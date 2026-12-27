@@ -344,4 +344,27 @@ interface KiwiVmApi {
         @Field("api_key") apiKey: String,
         @Field("backupToken") backupToken: String,
     ): ResponseBody
+
+    // ---------- 以下为通知设置接口 ----------
+
+    /** 获取邮件通知偏好及接收邮箱。 */
+    @FormUrlEncoded
+    @POST("v1/kiwivm/getNotificationPreferences")
+    suspend fun getNotificationPreferences(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /**
+     * 更新邮件通知偏好。
+     *
+     * @param jsonPreferences JSON 数组字符串，如 `[{"preference_id":0,"state":1}]`，需提交完整偏好列表。
+     */
+    @FormUrlEncoded
+    @POST("v1/kiwivm/setNotificationPreferences")
+    suspend fun setNotificationPreferences(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("json_notification_preferences") jsonPreferences: String,
+    ): ResponseBody
 }

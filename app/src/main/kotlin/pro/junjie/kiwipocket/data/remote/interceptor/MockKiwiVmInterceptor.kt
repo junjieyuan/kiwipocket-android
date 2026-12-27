@@ -57,6 +57,8 @@ class MockKiwiVmInterceptor @Inject constructor(
                     """{"error":0,"message":"OK (mock)","token":"mock-export-token-8f3a1c"}"""
                 path.endsWith("backup/list") -> backupListJson()
                 path.endsWith("backup/copyToSnapshot") -> """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("getNotificationPreferences") -> notificationPreferencesJson()
+                path.endsWith("setNotificationPreferences") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
@@ -252,6 +254,20 @@ class MockKiwiVmInterceptor @Inject constructor(
               "md5": "fedcba9876543210fedcba9876543210",
               "sticky": 1
             }
+          ]
+        }
+        """.trimIndent()
+
+    /** getNotificationPreferences 演示响应：使用 name / state 键（与 mapper 候选键兼容）。 */
+    private fun notificationPreferencesJson(): String =
+        """
+        {
+          "error": 0,
+          "notificationEmail": "demo@example.com",
+          "email_preferences": [
+            {"preference_id": 0, "name": "OS 重装完成通知", "state": 1},
+            {"preference_id": 1, "name": "快照创建完成通知", "state": 1},
+            {"preference_id": 2, "name": "账户安全通知", "state": 0}
           ]
         }
         """.trimIndent()

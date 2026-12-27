@@ -18,6 +18,7 @@ import pro.junjie.kiwipocket.data.local.db.InstanceEntity
 import pro.junjie.kiwipocket.data.remote.api.KiwiVmApi
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
+import pro.junjie.kiwipocket.domain.model.NotificationPreference
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import java.io.IOException
 
@@ -112,6 +113,9 @@ class DefaultVpsControlRepositoryTest {
         var lastSourceVeid: String? = null
         var lastSourceToken: String? = null
         var lastBackupToken: String? = null
+        var getNotificationPreferencesCalls = 0
+        var setNotificationPreferencesCalls = 0
+        var lastJsonPreferences: String? = null
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -136,6 +140,8 @@ class DefaultVpsControlRepositoryTest {
         var snapshotActionResponse: String? = """{"error":0}"""
         var snapshotExportResponse: String? = "{}"
         var backupListResponse: String? = "{}"
+        var notificationPreferencesResponse: String? = "{}"
+        var setNotificationPreferencesResponse: String? = """{"error":0}"""
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -378,6 +384,23 @@ class DefaultVpsControlRepositoryTest {
             lastBackupToken = backupToken
             record(veid, apiKey)
             return respond(snapshotActionResponse)
+        }
+
+        override suspend fun getNotificationPreferences(veid: String, apiKey: String): ResponseBody {
+            getNotificationPreferencesCalls++
+            record(veid, apiKey)
+            return respond(notificationPreferencesResponse)
+        }
+
+        override suspend fun setNotificationPreferences(
+            veid: String,
+            apiKey: String,
+            jsonPreferences: String,
+        ): ResponseBody {
+            setNotificationPreferencesCalls++
+            lastJsonPreferences = jsonPreferences
+            record(veid, apiKey)
+            return respond(setNotificationPreferencesResponse)
         }
     }
 
@@ -991,6 +1014,72 @@ class DefaultVpsControlRepositoryTest {
         assertTrue(e is KiwiVmException)
         assertEquals(9, (e as KiwiVmException).errorCode)
         assertTrue(e.message!!.contains("Snapshot not found"))
+    }
+
+    @Test
+    fun `fetchNotificationPreferences 归一候选键并过滤无 preference_id 的条目`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    notificationPreferencesResponse =
+                        """
+                        {
+                          "error": 0,
+                          "notificationEmail": "demo@example.com",
+                          "email_preferences": [
+                            {"preference_id": 0, "name": "OS 重装完成通知", "state": 1},
+                            {"preference_id": 1, "friendly_description": "快照通知", "enabled": 0},
+                            {"name": "无 ID 条目", "state": 1}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val prefs = repository(api = api).fetchNotificationPreferences(instanceId = 1)
+            assertEquals(1, api.getNotificationPreferencesCalls)
+            assertEquals("demo@example.com", prefs.notificationEmail)
+            assertEquals(2, prefs.preferences.size)
+            assertEquals("OS 重装完成通知", prefs.preferences[0].name)
+            assertTrue(prefs.preferences[0].enabled)
+            // friendly_description 候选键归一为名称；enabled 候选键归一为状态
+            assertEquals("快照通知", prefs.preferences[1].name)
+            assertFalse(prefs.preferences[1].enabled)
+        }
+
+    @Test
+    fun `setNotificationPreferences 序列化为完整 JSON 数组提交`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            repository(api = api).setNotificationPreferences(
+                instanceId = 1,
+                preferences =
+                    listOf(
+                        NotificationPreference(preferenceId = 0, enabled = true),
+                        NotificationPreference(preferenceId = 1, enabled = false),
+                    ),
+            )
+            assertEquals(1, api.setNotificationPreferencesCalls)
+            assertEquals(
+                """[{"preference_id":0,"state":1},{"preference_id":1,"state":0}]""",
+                api.lastJsonPreferences,
+            )
+        }
+
+    @Test
+    fun `通知设置服务端错误时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply {
+                setNotificationPreferencesResponse = """{"error":5,"message":"Invalid preferences"}"""
+            }
+        val (_, e) =
+            runAndCatch {
+                repository(api = api).setNotificationPreferences(
+                    instanceId = 1,
+                    preferences = listOf(NotificationPreference(preferenceId = 0)),
+                )
+            }
+        assertTrue(e is KiwiVmException)
+        assertEquals(5, (e as KiwiVmException).errorCode)
+        assertTrue(e.message!!.contains("Invalid preferences"))
     }
 
     @Test

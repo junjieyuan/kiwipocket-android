@@ -11,6 +11,7 @@ import pro.junjie.kiwipocket.ui.instances.add.AddInstanceScreen
 import pro.junjie.kiwipocket.ui.instances.credentials.CredentialsScreen
 import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
 import pro.junjie.kiwipocket.ui.instances.list.InstanceListScreen
+import pro.junjie.kiwipocket.ui.instances.notifications.NotificationsScreen
 import pro.junjie.kiwipocket.ui.instances.network.NetworkScreen
 import pro.junjie.kiwipocket.ui.instances.reinstall.ReinstallScreen
 import pro.junjie.kiwipocket.ui.instances.snapshots.SnapshotsScreen
@@ -51,6 +52,7 @@ fun MainNavigation() {
                         onAbuseClick = { backStack.add(Abuse(key.instanceId)) },
                         onNetworkClick = { backStack.add(Network(key.instanceId)) },
                         onSnapshotsClick = { backStack.add(Snapshots(key.instanceId)) },
+                        onNotificationsClick = { backStack.add(Notifications(key.instanceId)) },
                     )
                 }
                 entry<AddInstance> {
@@ -94,6 +96,12 @@ fun MainNavigation() {
                 }
                 entry<Snapshots> { key ->
                     SnapshotsScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Notifications> { key ->
+                    NotificationsScreen(
                         instanceId = key.instanceId,
                         onBack = { backStack.removeLastOrNull() },
                     )

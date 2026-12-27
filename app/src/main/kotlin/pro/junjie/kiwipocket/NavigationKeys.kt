@@ -32,3 +32,6 @@ import kotlinx.serialization.Serializable
 
 /** 快照与备份页。 */
 @Serializable data class Snapshots(val instanceId: Long) : NavKey
+
+/** 通知设置页（邮件通知偏好）。 */
+@Serializable data class Notifications(val instanceId: Long) : NavKey

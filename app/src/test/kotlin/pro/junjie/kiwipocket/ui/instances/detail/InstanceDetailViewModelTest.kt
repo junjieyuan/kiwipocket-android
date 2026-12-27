@@ -21,6 +21,8 @@ import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
 import pro.junjie.kiwipocket.domain.model.LoadAverage
+import pro.junjie.kiwipocket.domain.model.NotificationPreference
+import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
@@ -136,6 +138,9 @@ class InstanceDetailViewModelTest {
         override suspend fun fetchBackups(instanceId: Long): List<Backup> = error("unused")
 
         override suspend fun copyBackupToSnapshot(instanceId: Long, backupToken: String) = error("unused")
+        override suspend fun fetchNotificationPreferences(instanceId: Long): NotificationPreferences = error("unused")
+
+        override suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>) = error("unused")
     }
 
     @Before

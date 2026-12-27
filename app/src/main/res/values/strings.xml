@@ -228,4 +228,11 @@
     <string name="backup_confirm_copy_title">确认转为快照</string>
     <string name="backup_confirm_copy_message">将自动备份转为可恢复快照？转换异步执行，完成后可在快照列表中查看。</string>
     <string name="backup_copy_submitted">备份转快照已提交，完成后可在快照列表中查看</string>
+
+    <!-- 通知设置 -->
+    <string name="notifications_title">通知设置</string>
+    <string name="notifications_email_format">接收邮箱：%1$s</string>
+    <string name="notifications_empty">暂无可配置的通知项</string>
+    <string name="notifications_preference_fallback">通知 #%1$s</string>
+    <string name="notifications_save_success">通知偏好已保存</string>
 </resources>
