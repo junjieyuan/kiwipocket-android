@@ -17,6 +17,8 @@ import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
+import pro.junjie.kiwipocket.domain.model.MigrationInfo
+import pro.junjie.kiwipocket.domain.model.MigrationResult
 import pro.junjie.kiwipocket.domain.model.NotificationPreference
 import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
@@ -143,6 +145,13 @@ class NetworkViewModelTest {
         override suspend fun fetchNotificationPreferences(instanceId: Long): NotificationPreferences = error("unused")
 
         override suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>) = error("unused")
+        override suspend fun fetchMigrationLocations(instanceId: Long): MigrationInfo = error("unused")
+
+        override suspend fun startMigration(instanceId: Long, location: String): MigrationResult = error("unused")
+
+        override suspend fun mountIso(instanceId: Long, iso: String) = error("unused")
+
+        override suspend fun unmountIso(instanceId: Long) = error("unused")
     }
 
     private val sampleInfo =

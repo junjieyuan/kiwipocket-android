@@ -3,6 +3,8 @@ package pro.junjie.kiwipocket.domain.repository
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
+import pro.junjie.kiwipocket.domain.model.MigrationInfo
+import pro.junjie.kiwipocket.domain.model.MigrationResult
 import pro.junjie.kiwipocket.domain.model.NotificationPreference
 import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
@@ -162,4 +164,28 @@ interface VpsControlRepository {
      * @param preferences 更新后的完整偏好列表（未列出的项保持服务端现状）。
      */
     suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>)
+
+    // ---------- 以下为迁移接口 ----------
+
+    /** 获取可迁移地点列表及当前地点。 */
+    suspend fun fetchMigrationLocations(instanceId: Long): MigrationInfo
+
+    /**
+     * 启动迁移到指定地点（**所有 IPv4 会被替换**）。
+     *
+     * @param location 目标地点代码（来自 [fetchMigrationLocations]）。
+     */
+    suspend fun startMigration(instanceId: Long, location: String): MigrationResult
+
+    // ---------- 以下为 ISO 镜像接口 ----------
+
+    /**
+     * 设置启动镜像；调用后须完全关机再重启才会从镜像启动。
+     *
+     * @param iso ISO 镜像路径 / 名称（KiwiVM 未提供列表接口，由用户输入）。
+     */
+    suspend fun mountIso(instanceId: Long, iso: String)
+
+    /** 移除启动镜像，恢复从主存储启动。 */
+    suspend fun unmountIso(instanceId: Long)
 }

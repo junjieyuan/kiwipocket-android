@@ -86,6 +86,8 @@ fun InstanceDetailScreen(
     onNetworkClick: () -> Unit = {},
     onSnapshotsClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    onMigrationClick: () -> Unit = {},
+    onIsoClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -105,6 +107,8 @@ fun InstanceDetailScreen(
         onNetworkClick = onNetworkClick,
         onSnapshotsClick = onSnapshotsClick,
         onNotificationsClick = onNotificationsClick,
+        onMigrationClick = onMigrationClick,
+        onIsoClick = onIsoClick,
         modifier = modifier,
     )
 }
@@ -125,6 +129,8 @@ internal fun InstanceDetail(
     onNetworkClick: () -> Unit = {},
     onSnapshotsClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    onMigrationClick: () -> Unit = {},
+    onIsoClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -153,6 +159,8 @@ internal fun InstanceDetail(
                         onNetworkClick = onNetworkClick,
                         onSnapshotsClick = onSnapshotsClick,
                         onNotificationsClick = onNotificationsClick,
+                        onMigrationClick = onMigrationClick,
+                        onIsoClick = onIsoClick,
                         onPowerAction = { pendingAction = it },
                     )
                 },
@@ -295,6 +303,8 @@ private fun DetailOverflowMenu(
     onNetworkClick: () -> Unit,
     onSnapshotsClick: () -> Unit,
     onNotificationsClick: () -> Unit,
+    onMigrationClick: () -> Unit,
+    onIsoClick: () -> Unit,
     onPowerAction: (PowerAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -354,6 +364,20 @@ private fun DetailOverflowMenu(
                     onNotificationsClick()
                 },
                 text = { Text(stringResource(R.string.notifications_title)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onMigrationClick()
+                },
+                text = { Text(stringResource(R.string.migration_title)) },
+            )
+            DropdownMenuItem(
+                onClick = {
+                    expanded = false
+                    onIsoClick()
+                },
+                text = { Text(stringResource(R.string.iso_title)) },
             )
             DropdownMenuItem(
                 onClick = {

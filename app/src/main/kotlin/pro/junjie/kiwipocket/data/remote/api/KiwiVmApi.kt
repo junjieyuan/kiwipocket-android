@@ -367,4 +367,50 @@ interface KiwiVmApi {
         @Field("api_key") apiKey: String,
         @Field("json_notification_preferences") jsonPreferences: String,
     ): ResponseBody
+
+    // ---------- 以下为迁移接口 ----------
+
+    /** 获取可迁移地点列表及当前地点。 */
+    @FormUrlEncoded
+    @POST("v1/migrate/getLocations")
+    suspend fun migrateGetLocations(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
+
+    /**
+     * 启动迁移到指定地点（**所有 IPv4 会被替换**，调用前需用户明确确认）。
+     *
+     * 迁移异步执行，完成后通过邮件通知；[location] 需来自 migrate/getLocations。
+     */
+    @FormUrlEncoded
+    @POST("v1/migrate/start")
+    suspend fun migrateStart(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("location") location: String,
+    ): ResponseBody
+
+    // ---------- 以下为 ISO 镜像接口 ----------
+
+    /**
+     * 设置启动镜像；调用后须完全关机再重启才会从镜像启动。
+     *
+     * @param iso ISO 镜像路径 / 名称（KiwiVM 未提供列表接口，由用户输入）。
+     */
+    @FormUrlEncoded
+    @POST("v1/iso/mount")
+    suspend fun isoMount(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("iso") iso: String,
+    ): ResponseBody
+
+    /** 移除启动镜像，恢复从主存储启动。 */
+    @FormUrlEncoded
+    @POST("v1/iso/unmount")
+    suspend fun isoUnmount(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+    ): ResponseBody
 }

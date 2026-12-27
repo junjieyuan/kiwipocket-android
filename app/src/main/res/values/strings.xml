@@ -235,4 +235,27 @@
     <string name="notifications_empty">暂无可配置的通知项</string>
     <string name="notifications_preference_fallback">通知 #%1$s</string>
     <string name="notifications_save_success">通知偏好已保存</string>
+
+    <!-- 迁移 -->
+    <string name="migration_title">迁移</string>
+    <string name="migration_current_location_format">当前地点：%1$s</string>
+    <string name="migration_no_locations">暂无可迁移的其他地点</string>
+    <string name="migration_multiplier_format">流量倍率 ×%1$s</string>
+    <string name="migration_start">迁移到此地点</string>
+    <string name="migration_confirm_title">确认迁移</string>
+    <string name="migration_confirm_message">迁移到 %1$s 将替换实例的所有 IPv4 地址，迁移期间实例不可用，完成后将邮件通知。确定迁移吗？</string>
+    <string name="migration_submitted">迁移已启动，完成后将邮件通知</string>
+    <string name="migration_notify_email_format">通知邮箱：%1$s</string>
+    <string name="migration_new_ips_format">新 IP：%1$s</string>
+
+    <!-- ISO 镜像 -->
+    <string name="iso_title">ISO 镜像</string>
+    <string name="iso_hint">KiwiVM 未提供 ISO 列表，请手动输入镜像路径 / 名称。挂载后须将实例完全关机再重启，才会从镜像启动。</string>
+    <string name="iso_path_label">ISO 镜像路径 / 名称</string>
+    <string name="iso_mount">挂载镜像</string>
+    <string name="iso_unmount">卸载镜像</string>
+    <string name="iso_mount_submitted">镜像挂载已提交，请完全关机后再重启生效</string>
+    <string name="iso_unmount_submitted">镜像卸载已提交，实例将恢复从主存储启动</string>
+    <string name="iso_confirm_unmount_title">确认卸载镜像</string>
+    <string name="iso_confirm_unmount_message">卸载后实例将恢复从主存储启动。确定卸载吗？</string>
 </resources>

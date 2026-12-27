@@ -233,4 +233,27 @@
     <string name="notifications_empty">No configurable notifications</string>
     <string name="notifications_preference_fallback">Notification #%1$s</string>
     <string name="notifications_save_success">Notification preferences saved</string>
+
+    <!-- Migration -->
+    <string name="migration_title">Migration</string>
+    <string name="migration_current_location_format">Current location: %1$s</string>
+    <string name="migration_no_locations">No other locations available</string>
+    <string name="migration_multiplier_format">Transfer multiplier ×%1$s</string>
+    <string name="migration_start">Migrate Here</string>
+    <string name="migration_confirm_title">Confirm Migration</string>
+    <string name="migration_confirm_message">Migrating to %1$s will replace all IPv4 addresses of the instance. The instance will be unavailable during migration; you will be notified by email when done. Continue?</string>
+    <string name="migration_submitted">Migration started; you will be notified by email when done</string>
+    <string name="migration_notify_email_format">Notification email: %1$s</string>
+    <string name="migration_new_ips_format">New IPs: %1$s</string>
+
+    <!-- ISO -->
+    <string name="iso_title">ISO Image</string>
+    <string name="iso_hint">KiwiVM does not provide an ISO list; enter the image path/name manually. After mounting, fully stop and start the instance to boot from the image.</string>
+    <string name="iso_path_label">ISO image path / name</string>
+    <string name="iso_mount">Mount Image</string>
+    <string name="iso_unmount">Unmount Image</string>
+    <string name="iso_mount_submitted">Image mount submitted; fully stop and start the instance to take effect</string>
+    <string name="iso_unmount_submitted">Image unmount submitted; the instance will boot from main storage again</string>
+    <string name="iso_confirm_unmount_title">Confirm Image Unmount</string>
+    <string name="iso_confirm_unmount_message">After unmounting, the instance will boot from main storage again. Continue?</string>
 </resources>
