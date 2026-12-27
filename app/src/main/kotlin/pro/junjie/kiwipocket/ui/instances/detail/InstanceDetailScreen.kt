@@ -430,6 +430,7 @@ private fun OverviewAndPowerCard(
         modifier = modifier,
         title = stringResource(R.string.detail_overview_title),
         subtitle = serviceInfo?.vmType?.uppercase(),
+        subtitleLoading = isServiceInfoLoading && serviceInfo?.vmType == null,
         icon = KiwiIcons.Server,
         trailingHeader = {
             StatusBadge(
@@ -602,6 +603,7 @@ private fun ResourceUsageCard(
             valueText = trafficValue,
             ratio = Formatting.usageRatio(used, quota),
             subtitle = resetSubtitle,
+            subtitleLoading = resetSubtitle == null && isServiceInfoLoading,
             isLoading = used == null && isServiceInfoLoading,
         )
 
@@ -630,18 +632,24 @@ private fun ResourceUsageCard(
 
         val diskUsed = serviceInfo?.diskUsedBytes
         val diskTotal = serviceInfo?.diskTotalBytes
-        if (diskUsed != null || diskTotal != null) {
+        if (diskUsed != null || diskTotal != null || isServiceInfoLoading) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            MetricProgressItem(
-                icon = KiwiIcons.Storage,
-                label = stringResource(R.string.detail_disk_label),
-                valueText =
+            val diskValue =
+                if (diskUsed == null && isServiceInfoLoading) {
+                    null
+                } else {
                     stringResource(
                         R.string.detail_usage_pair_format,
                         Formatting.formatBytes(diskUsed),
                         Formatting.formatBytes(diskTotal),
-                    ),
+                    )
+                }
+            MetricProgressItem(
+                icon = KiwiIcons.Storage,
+                label = stringResource(R.string.detail_disk_label),
+                valueText = diskValue,
                 ratio = Formatting.usageRatio(diskUsed, diskTotal),
+                isLoading = diskUsed == null && isServiceInfoLoading,
             )
         }
 
@@ -901,6 +909,7 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
         SectionCard(
             title = stringResource(R.string.detail_overview_title),
             icon = KiwiIcons.Server,
+            subtitleLoading = true,
             trailingHeader = { SkeletonBlock(Modifier.size(width = 72.dp, height = 28.dp), shape = CircleShape) },
         ) {
             KeyValueRow(stringResource(R.string.detail_ip), value = null, isLoading = true)
@@ -916,8 +925,10 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
                 label = stringResource(R.string.detail_traffic_label),
                 valueText = null,
                 ratio = null,
+                subtitleLoading = true,
                 isLoading = true,
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             MetricProgressItem(
                 icon = KiwiIcons.Memory,
                 label = stringResource(R.string.detail_memory_label),
@@ -925,6 +936,16 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
                 ratio = null,
                 isLoading = true,
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            MetricProgressItem(
+                icon = KiwiIcons.Storage,
+                label = stringResource(R.string.detail_disk_label),
+                valueText = null,
+                ratio = null,
+                isLoading = true,
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            LoadAverageRow(load = null, isValueLoading = true)
         }
     }
 }
