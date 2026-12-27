@@ -553,7 +553,9 @@ class DefaultVpsControlRepositoryTest {
         val api = FakeKiwiVmApi().apply { serviceInfoResponse = "not-json{{" }
         val (_, e) = runAndCatch { repository(api = api).fetchServiceInfo(instanceId = 1) }
         assertTrue(e is KiwiVmException)
-        assertEquals("解析服务端响应失败", e!!.message)
+        // 错误信息附带响应体片段，便于定位服务端字段漂移
+        assertTrue(e!!.message!!.startsWith("解析服务端响应失败"))
+        assertTrue(e.message!!.contains("not-json{{"))
     }
 
     @Test
