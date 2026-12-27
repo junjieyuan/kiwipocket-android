@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -126,6 +127,8 @@ fun SectionCard(
     iconContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     border: BorderStroke? = null,
+    /** 副标题数据加载中：无 subtitle 时占位骨架块，避免数据到达后标题区撑高导致页面跳变。 */
+    subtitleLoading: Boolean = false,
     trailingHeader: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -174,6 +177,11 @@ fun SectionCard(
                                 text = subtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (subtitleLoading) {
+                            SkeletonBlock(
+                                modifier = Modifier.padding(top = 2.dp).width(56.dp),
+                                height = 12.dp,
                             )
                         }
                     }
@@ -346,6 +354,8 @@ fun MetricProgressItem(
     ratio: Float?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    /** 副标题数据加载中：无 subtitle 时占位骨架块，避免数据到达后条目撑高导致页面跳变。 */
+    subtitleLoading: Boolean = false,
     isLoading: Boolean = false,
 ) {
     val statusColors = KiwiThemeDefaults.statusColors
@@ -430,6 +440,8 @@ fun MetricProgressItem(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else if (subtitleLoading) {
+            SkeletonBlock(modifier = Modifier.width(110.dp), height = 12.dp)
         }
     }
 }
