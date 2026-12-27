@@ -25,18 +25,25 @@ import pro.junjie.kiwipocket.data.remote.dto.PowerActionDto
 import pro.junjie.kiwipocket.data.remote.dto.ReinstallOsDto
 import pro.junjie.kiwipocket.data.remote.dto.ResetRootPasswordDto
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
+import pro.junjie.kiwipocket.data.remote.dto.SnapshotActionDto
+import pro.junjie.kiwipocket.data.remote.dto.SnapshotCreateDto
+import pro.junjie.kiwipocket.data.remote.dto.SnapshotExportDto
+import pro.junjie.kiwipocket.data.remote.dto.SnapshotListDto
+import pro.junjie.kiwipocket.data.remote.dto.BackupListDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
+import pro.junjie.kiwipocket.domain.model.Backup
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.Snapshot
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
@@ -306,6 +313,107 @@ class DefaultVpsControlRepository @Inject constructor(
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
         parseBody(body, NetworkActionDto.serializer())
+    }
+
+    override suspend fun fetchSnapshots(instanceId: Long): List<Snapshot> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotList(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, SnapshotListDto.serializer()).toDomain()
+    }
+
+    override suspend fun createSnapshot(instanceId: Long, description: String?) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotCreate(veid, apiKey, description)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SnapshotCreateDto.serializer())
+    }
+
+    override suspend fun deleteSnapshot(instanceId: Long, fileName: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotDelete(veid, apiKey, fileName)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SnapshotActionDto.serializer())
+    }
+
+    override suspend fun restoreSnapshot(instanceId: Long, fileName: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotRestore(veid, apiKey, fileName)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SnapshotActionDto.serializer())
+    }
+
+    override suspend fun toggleSnapshotSticky(instanceId: Long, fileName: String, sticky: Boolean) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotToggleSticky(veid, apiKey, fileName, if (sticky) 1 else 0)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SnapshotActionDto.serializer())
+    }
+
+    override suspend fun exportSnapshot(instanceId: Long, fileName: String): String {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotExport(veid, apiKey, fileName)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // 导出 token 属敏感信息：仅放入返回值由 UI 一次性展示，不记日志、不持久化。
+        val dto = parseBody(body, SnapshotExportDto.serializer())
+        return dto.token ?: throw KiwiVmException(dto.error, "服务端未返回导出 token")
+    }
+
+    override suspend fun importSnapshot(instanceId: Long, sourceVeid: String, sourceToken: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.snapshotImport(veid, apiKey, sourceVeid, sourceToken)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SnapshotActionDto.serializer())
+    }
+
+    override suspend fun fetchBackups(instanceId: Long): List<Backup> {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.backupList(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, BackupListDto.serializer()).toDomain()
+    }
+
+    override suspend fun copyBackupToSnapshot(instanceId: Long, backupToken: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.backupCopyToSnapshot(veid, apiKey, backupToken)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SnapshotActionDto.serializer())
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */

@@ -185,4 +185,45 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_copy">Copy</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_close">Close</string>
+
+    <!-- Snapshots & Backups -->
+    <string name="snapshots_title">Snapshots &amp; Backups</string>
+    <string name="snapshots_section_title">Snapshots</string>
+    <string name="snapshots_empty">No snapshots</string>
+    <string name="snapshot_create">Create Snapshot</string>
+    <string name="snapshot_import">Import Snapshot</string>
+    <string name="snapshot_restore">Restore</string>
+    <string name="snapshot_sticky">Pin</string>
+    <string name="snapshot_unsticky">Unpin</string>
+    <string name="snapshot_export">Export</string>
+    <string name="snapshot_sticky_badge">Pinned</string>
+    <string name="snapshot_purges_in_format">Auto-cleaned in %1$s days</string>
+    <string name="snapshot_create_title">Create Snapshot</string>
+    <string name="snapshot_create_hint">Snapshots are created asynchronously; you will be notified by email when done. Description is optional.</string>
+    <string name="snapshot_description_label">Description (optional)</string>
+    <string name="snapshot_create_submitted">Snapshot creation submitted; you will be notified by email when done</string>
+    <string name="snapshot_delete_success">Snapshot deletion submitted</string>
+    <string name="snapshot_restore_submitted">Snapshot restore submitted; the instance will reboot and all data will be overwritten</string>
+    <string name="snapshot_sticky_on_success">Snapshot pinned; it will not be auto-cleaned</string>
+    <string name="snapshot_sticky_off_success">Snapshot unpinned</string>
+    <string name="snapshot_confirm_restore_title">Confirm Snapshot Restore</string>
+    <string name="snapshot_confirm_restore_message">Restoring snapshot %1$s will overwrite all instance data and cannot be undone. The instance will reboot automatically. Continue?</string>
+    <string name="snapshot_confirm_delete_title">Confirm Snapshot Deletion</string>
+    <string name="snapshot_confirm_delete_message">Snapshot %1$s cannot be recovered after deletion. Continue?</string>
+    <string name="snapshot_import_title">Import Snapshot</string>
+    <string name="snapshot_import_hint">Enter the source instance veid and the token obtained from its snapshot export to import the snapshot into this instance.</string>
+    <string name="snapshot_import_veid_label">Source instance veid</string>
+    <string name="snapshot_import_token_label">Export token</string>
+    <string name="snapshot_import_submitted">Snapshot import submitted; you will be notified by email when done</string>
+    <string name="snapshot_export_title">Export Token</string>
+    <string name="snapshot_export_success">Export token generated</string>
+    <string name="snapshot_export_hint">Use this token in “Import Snapshot” on the target instance. Keep it safe; it will not be shown again after closing.</string>
+    <string name="backups_section_title">Automatic Backups</string>
+    <string name="backups_empty">No automatic backups</string>
+    <string name="backup_copy_to_snapshot">Convert to Snapshot</string>
+    <string name="backup_confirm_copy_title">Convert to Snapshot</string>
+    <string name="backup_confirm_copy_message">Convert this automatic backup into a restorable snapshot? Conversion runs asynchronously; check the snapshot list when done.</string>
+    <string name="backup_copy_submitted">Backup-to-snapshot conversion submitted; check the snapshot list when done</string>
 </resources>

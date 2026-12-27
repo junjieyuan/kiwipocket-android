@@ -2,12 +2,14 @@ package pro.junjie.kiwipocket.domain.repository
 
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
+import pro.junjie.kiwipocket.domain.model.Backup
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.Snapshot
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 
@@ -104,4 +106,46 @@ interface VpsControlRepository {
 
     /** 删除指定私有 IP。 */
     suspend fun deletePrivateIp(instanceId: Long, ip: String)
+
+    // ---------- 以下为快照与备份接口 ----------
+
+    /** 获取快照列表。 */
+    suspend fun fetchSnapshots(instanceId: Long): List<Snapshot>
+
+    /**
+     * 创建快照。快照异步生成，完成后通过邮件通知。
+     *
+     * @param description 可选描述。
+     */
+    suspend fun createSnapshot(instanceId: Long, description: String?)
+
+    /** 删除指定快照。 */
+    suspend fun deleteSnapshot(instanceId: Long, fileName: String)
+
+    /** 从指定快照恢复（**覆盖全部数据**，不可撤销）。 */
+    suspend fun restoreSnapshot(instanceId: Long, fileName: String)
+
+    /** 切换快照 sticky 状态（true = 永不清理）。 */
+    suspend fun toggleSnapshotSticky(instanceId: Long, fileName: String, sticky: Boolean)
+
+    /**
+     * 导出快照，返回用于跨实例传输的 token。
+     *
+     * 安全说明：token 仅由 UI 一次性展示供复制，不记日志、不持久化。
+     */
+    suspend fun exportSnapshot(instanceId: Long, fileName: String): String
+
+    /**
+     * 从另一实例导入快照。
+     *
+     * @param sourceVeid 来源实例的 veid。
+     * @param sourceToken 来源实例上 export 获得的 token。
+     */
+    suspend fun importSnapshot(instanceId: Long, sourceVeid: String, sourceToken: String)
+
+    /** 获取自动备份列表。 */
+    suspend fun fetchBackups(instanceId: Long): List<Backup>
+
+    /** 将自动备份转为可恢复快照。 */
+    suspend fun copyBackupToSnapshot(instanceId: Long, backupToken: String)
 }

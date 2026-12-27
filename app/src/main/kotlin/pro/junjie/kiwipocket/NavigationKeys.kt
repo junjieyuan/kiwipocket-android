@@ -29,3 +29,6 @@ import kotlinx.serialization.Serializable
 
 /** 网络设置页（主机名 / rDNS / IPv6 / 私有 IP）。 */
 @Serializable data class Network(val instanceId: Long) : NavKey
+
+/** 快照与备份页。 */
+@Serializable data class Snapshots(val instanceId: Long) : NavKey

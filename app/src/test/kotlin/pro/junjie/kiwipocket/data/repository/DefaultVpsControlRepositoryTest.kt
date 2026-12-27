@@ -97,6 +97,21 @@ class DefaultVpsControlRepositoryTest {
         var privateIpGetAvailableIpsCalls = 0
         var privateIpAssignCalls = 0
         var privateIpDeleteCalls = 0
+        var snapshotCreateCalls = 0
+        var snapshotListCalls = 0
+        var snapshotDeleteCalls = 0
+        var snapshotRestoreCalls = 0
+        var snapshotToggleStickyCalls = 0
+        var snapshotExportCalls = 0
+        var snapshotImportCalls = 0
+        var backupListCalls = 0
+        var backupCopyToSnapshotCalls = 0
+        var lastSnapshotName: String? = null
+        var lastDescription: String? = null
+        var lastSticky: Int? = null
+        var lastSourceVeid: String? = null
+        var lastSourceToken: String? = null
+        var lastBackupToken: String? = null
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -116,6 +131,11 @@ class DefaultVpsControlRepositoryTest {
         var ipv6AddResponse: String? = "{}"
         var privateIpAvailableResponse: String? = "{}"
         var privateIpAssignResponse: String? = "{}"
+        var snapshotCreateResponse: String? = """{"error":0}"""
+        var snapshotListResponse: String? = "{}"
+        var snapshotActionResponse: String? = """{"error":0}"""
+        var snapshotExportResponse: String? = "{}"
+        var backupListResponse: String? = "{}"
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -285,6 +305,79 @@ class DefaultVpsControlRepositoryTest {
             lastPrivateIp = ip
             record(veid, apiKey)
             return respond(networkActionResponse)
+        }
+
+        override suspend fun snapshotCreate(veid: String, apiKey: String, description: String?): ResponseBody {
+            snapshotCreateCalls++
+            lastDescription = description
+            record(veid, apiKey)
+            return respond(snapshotCreateResponse)
+        }
+
+        override suspend fun snapshotList(veid: String, apiKey: String): ResponseBody {
+            snapshotListCalls++
+            record(veid, apiKey)
+            return respond(snapshotListResponse)
+        }
+
+        override suspend fun snapshotDelete(veid: String, apiKey: String, snapshot: String): ResponseBody {
+            snapshotDeleteCalls++
+            lastSnapshotName = snapshot
+            record(veid, apiKey)
+            return respond(snapshotActionResponse)
+        }
+
+        override suspend fun snapshotRestore(veid: String, apiKey: String, snapshot: String): ResponseBody {
+            snapshotRestoreCalls++
+            lastSnapshotName = snapshot
+            record(veid, apiKey)
+            return respond(snapshotActionResponse)
+        }
+
+        override suspend fun snapshotToggleSticky(
+            veid: String,
+            apiKey: String,
+            snapshot: String,
+            sticky: Int,
+        ): ResponseBody {
+            snapshotToggleStickyCalls++
+            lastSnapshotName = snapshot
+            lastSticky = sticky
+            record(veid, apiKey)
+            return respond(snapshotActionResponse)
+        }
+
+        override suspend fun snapshotExport(veid: String, apiKey: String, snapshot: String): ResponseBody {
+            snapshotExportCalls++
+            lastSnapshotName = snapshot
+            record(veid, apiKey)
+            return respond(snapshotExportResponse)
+        }
+
+        override suspend fun snapshotImport(
+            veid: String,
+            apiKey: String,
+            sourceVeid: String,
+            sourceToken: String,
+        ): ResponseBody {
+            snapshotImportCalls++
+            lastSourceVeid = sourceVeid
+            lastSourceToken = sourceToken
+            record(veid, apiKey)
+            return respond(snapshotActionResponse)
+        }
+
+        override suspend fun backupList(veid: String, apiKey: String): ResponseBody {
+            backupListCalls++
+            record(veid, apiKey)
+            return respond(backupListResponse)
+        }
+
+        override suspend fun backupCopyToSnapshot(veid: String, apiKey: String, backupToken: String): ResponseBody {
+            backupCopyToSnapshotCalls++
+            lastBackupToken = backupToken
+            record(veid, apiKey)
+            return respond(snapshotActionResponse)
         }
     }
 
@@ -793,6 +886,111 @@ class DefaultVpsControlRepositoryTest {
         assertTrue(e is KiwiVmException)
         assertEquals(12, (e as KiwiVmException).errorCode)
         assertTrue(e.message!!.contains("Private network not available"))
+    }
+
+    @Test
+    fun `fetchSnapshots 映射字段并过滤无 fileName 的条目`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    snapshotListResponse =
+                        """
+                        {
+                          "error": 0,
+                          "snapshots": [
+                            {"fileName": "snap-1.tar.gz", "os": "debian-12", "description": "before reinstall",
+                             "size": 3221225472, "sticky": 0, "purgesIn": 6,
+                             "downloadLinkSSL": "https://example.invalid/snap-1.tar.gz"},
+                            {"fileName": "", "os": "debian-12"},
+                            {"os": "debian-12"}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val snapshots = repository(api = api).fetchSnapshots(instanceId = 1)
+            assertEquals(1, api.snapshotListCalls)
+            assertEquals(1, snapshots.size)
+            val snapshot = snapshots[0]
+            assertEquals("snap-1.tar.gz", snapshot.fileName)
+            assertEquals("debian-12", snapshot.os)
+            assertEquals(3_221_225_472L, snapshot.sizeBytes)
+            assertFalse(snapshot.sticky)
+            assertEquals(6, snapshot.purgesInDays)
+            assertEquals("https://example.invalid/snap-1.tar.gz", snapshot.downloadLinkSsl)
+        }
+
+    @Test
+    fun `fetchBackups 映射字段并过滤无 backupToken 的条目`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    backupListResponse =
+                        """
+                        {
+                          "error": 0,
+                          "backups": [
+                            {"backupToken": "tok-1", "size": 1073741824, "os": "debian-12", "timestamp": 1767139200},
+                            {"size": 1024}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val backups = repository(api = api).fetchBackups(instanceId = 1)
+            assertEquals(1, api.backupListCalls)
+            assertEquals(1, backups.size)
+            assertEquals("tok-1", backups[0].backupToken)
+            assertEquals(1_073_741_824L, backups[0].sizeBytes)
+            assertEquals(1_767_139_200L, backups[0].timestampEpochSeconds)
+        }
+
+    @Test
+    fun `快照写操作透传参数`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            val repo = repository(api = api)
+            repo.createSnapshot(instanceId = 1, description = "before reinstall")
+            assertEquals(1, api.snapshotCreateCalls)
+            assertEquals("before reinstall", api.lastDescription)
+            repo.deleteSnapshot(instanceId = 1, fileName = "snap-1.tar.gz")
+            assertEquals(1, api.snapshotDeleteCalls)
+            assertEquals("snap-1.tar.gz", api.lastSnapshotName)
+            repo.restoreSnapshot(instanceId = 1, fileName = "snap-1.tar.gz")
+            assertEquals(1, api.snapshotRestoreCalls)
+            // sticky 布尔映射为 1/0
+            repo.toggleSnapshotSticky(instanceId = 1, fileName = "snap-1.tar.gz", sticky = true)
+            repo.toggleSnapshotSticky(instanceId = 1, fileName = "snap-1.tar.gz", sticky = false)
+            assertEquals(2, api.snapshotToggleStickyCalls)
+            assertEquals(0, api.lastSticky)
+            repo.importSnapshot(instanceId = 1, sourceVeid = "7654321", sourceToken = "tok")
+            assertEquals(1, api.snapshotImportCalls)
+            assertEquals("7654321", api.lastSourceVeid)
+            assertEquals("tok", api.lastSourceToken)
+            repo.copyBackupToSnapshot(instanceId = 1, backupToken = "tok-1")
+            assertEquals(1, api.backupCopyToSnapshotCalls)
+            assertEquals("tok-1", api.lastBackupToken)
+        }
+
+    @Test
+    fun `exportSnapshot 返回 token，缺失时抛出异常`() {
+        val okApi =
+            FakeKiwiVmApi().apply { snapshotExportResponse = """{"error":0,"token":"export-tok"}""" }
+        assertEquals("export-tok", runAndCatch { repository(api = okApi).exportSnapshot(instanceId = 1, fileName = "snap-1.tar.gz") }.first)
+        val emptyApi = FakeKiwiVmApi().apply { snapshotExportResponse = """{"error":0}""" }
+        val (_, e) = runAndCatch { repository(api = emptyApi).exportSnapshot(instanceId = 1, fileName = "snap-1.tar.gz") }
+        assertTrue(e is KiwiVmException)
+        assertTrue(e!!.message!!.contains("导出 token"))
+    }
+
+    @Test
+    fun `快照写操作服务端错误时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply {
+                snapshotActionResponse = """{"error":9,"message":"Snapshot not found"}"""
+            }
+        val (_, e) = runAndCatch { repository(api = api).deleteSnapshot(instanceId = 1, fileName = "missing.tar.gz") }
+        assertTrue(e is KiwiVmException)
+        assertEquals(9, (e as KiwiVmException).errorCode)
+        assertTrue(e.message!!.contains("Snapshot not found"))
     }
 
     @Test
