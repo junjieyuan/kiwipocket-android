@@ -507,12 +507,23 @@ class DefaultVpsControlRepository @Inject constructor(
             try {
                 json.decodeFromString(deserializer, text)
             } catch (e: SerializationException) {
-                throw KiwiVmException(null, "解析服务端响应失败", e)
+                // 附上响应体片段便于定位服务端字段漂移；响应体不含凭证，可安全展示
+                throw KiwiVmException(
+                    null,
+                    "解析服务端响应失败（${deserializer.descriptor.serialName}）：${text.snippetForError()}",
+                    e,
+                )
             }
         if (dto.error != 0) {
             throw KiwiVmException(dto.error, dto.message)
         }
         return dto
+    }
+
+    /** 提取响应体片段用于错误展示：折叠空白并截断，避免横幅过长。 */
+    private fun String.snippetForError(limit: Int = 160): String {
+        val collapsed = replace(Regex("\\s+"), " ").trim()
+        return if (collapsed.length <= limit) collapsed else collapsed.take(limit) + "…"
     }
 
     /**
