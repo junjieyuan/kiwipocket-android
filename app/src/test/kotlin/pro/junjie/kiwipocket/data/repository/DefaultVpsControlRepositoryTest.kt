@@ -116,6 +116,12 @@ class DefaultVpsControlRepositoryTest {
         var getNotificationPreferencesCalls = 0
         var setNotificationPreferencesCalls = 0
         var lastJsonPreferences: String? = null
+        var migrateGetLocationsCalls = 0
+        var migrateStartCalls = 0
+        var lastMigrationLocation: String? = null
+        var isoMountCalls = 0
+        var isoUnmountCalls = 0
+        var lastIso: String? = null
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -142,6 +148,9 @@ class DefaultVpsControlRepositoryTest {
         var backupListResponse: String? = "{}"
         var notificationPreferencesResponse: String? = "{}"
         var setNotificationPreferencesResponse: String? = """{"error":0}"""
+        var migrationLocationsResponse: String? = "{}"
+        var migrateStartResponse: String? = """{"error":0}"""
+        var actionResponse: String? = """{"error":0}"""
 
         private fun record(veid: String, apiKey: String) {
             lastVeid = veid
@@ -401,6 +410,32 @@ class DefaultVpsControlRepositoryTest {
             lastJsonPreferences = jsonPreferences
             record(veid, apiKey)
             return respond(setNotificationPreferencesResponse)
+        }
+
+        override suspend fun migrateGetLocations(veid: String, apiKey: String): ResponseBody {
+            migrateGetLocationsCalls++
+            record(veid, apiKey)
+            return respond(migrationLocationsResponse)
+        }
+
+        override suspend fun migrateStart(veid: String, apiKey: String, location: String): ResponseBody {
+            migrateStartCalls++
+            lastMigrationLocation = location
+            record(veid, apiKey)
+            return respond(migrateStartResponse)
+        }
+
+        override suspend fun isoMount(veid: String, apiKey: String, iso: String): ResponseBody {
+            isoMountCalls++
+            lastIso = iso
+            record(veid, apiKey)
+            return respond(actionResponse)
+        }
+
+        override suspend fun isoUnmount(veid: String, apiKey: String): ResponseBody {
+            isoUnmountCalls++
+            record(veid, apiKey)
+            return respond(actionResponse)
         }
     }
 
@@ -1081,6 +1116,60 @@ class DefaultVpsControlRepositoryTest {
         assertEquals(5, (e as KiwiVmException).errorCode)
         assertTrue(e.message!!.contains("Invalid preferences"))
     }
+
+    @Test
+    fun `fetchMigrationLocations 兼容对象与数组两种容器形态`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    migrationLocationsResponse =
+                        """
+                        {
+                          "error": 0,
+                          "currentLocation": "USCA_2",
+                          "locations": ["USCA_2", "USCM_1", "EUSH_1"],
+                          "descriptions": {"USCA_2": "Los Angeles", "EUSH_1": "Salt Lake City"},
+                          "dataTransferMultipliers": [1.0, 1.0, 2.0]
+                        }
+                        """.trimIndent()
+                }
+            val info = repository(api = api).fetchMigrationLocations(instanceId = 1)
+            assertEquals(1, api.migrateGetLocationsCalls)
+            assertEquals("USCA_2", info.currentLocation)
+            assertEquals(3, info.locations.size)
+            // descriptions 为对象形态：按地点代码取值
+            assertEquals("Los Angeles", info.locations[0].description)
+            assertNull(info.locations[1].description)
+            // dataTransferMultipliers 为数组形态：按顺序取值
+            assertEquals(2.0, info.locations[2].transferMultiplier)
+        }
+
+    @Test
+    fun `startMigration 透传地点并映射结果`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    migrateStartResponse =
+                        """{"error":0,"notificationEmail":"demo@example.com","newIps":["203.0.113.50"]}"""
+                }
+            val result = repository(api = api).startMigration(instanceId = 1, location = "USCM_1")
+            assertEquals(1, api.migrateStartCalls)
+            assertEquals("USCM_1", api.lastMigrationLocation)
+            assertEquals("demo@example.com", result.notificationEmail)
+            assertEquals(listOf("203.0.113.50"), result.newIps)
+        }
+
+    @Test
+    fun `isoMount 与 isoUnmount 透传参数`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            val repo = repository(api = api)
+            repo.mountIso(instanceId = 1, iso = "/root/custom.iso")
+            assertEquals(1, api.isoMountCalls)
+            assertEquals("/root/custom.iso", api.lastIso)
+            repo.unmountIso(instanceId = 1)
+            assertEquals(1, api.isoUnmountCalls)
+        }
 
     @Test
     fun `fetchRateLimitStatus 映射两个窗口剩余积分`() =

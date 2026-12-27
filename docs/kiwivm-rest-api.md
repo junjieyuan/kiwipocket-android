@@ -241,4 +241,7 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `setHostname` / `setPTR` / `ipv6/add` / `ipv6/delete` / `privateIp/*` | ✅ 已接入（网络设置页） |
 | `snapshot/*` / `backup/list` / `backup/copyToSnapshot` | ✅ 已接入（快照与备份页；恢复/删除需二次确认，导出 token 仅一次性展示不持久化） |
 | `kiwivm/getNotificationPreferences` / `kiwivm/setNotificationPreferences` | ✅ 已接入（通知设置页；开关乐观更新，失败回滚） |
-| 迁移 / ISO / Shell | ❌ 未接入（按需实现） |
+| `migrate/getLocations` / `migrate/start` | ✅ 已接入（迁移页；启动前二次确认，descriptions/倍率兼容对象与数组形态） |
+| `iso/mount` / `iso/unmount` | ✅ 已接入（ISO 镜像页；无列表接口，镜像路径由用户输入） |
+| `cloneFromExternalServer` | ➖ 不接入（仅 OVZ，本项目实例为 KVM） |
+| 基础 Shell | ❌ 未接入（网页终端用，本项目未使用） |

@@ -17,6 +17,8 @@ import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
+import pro.junjie.kiwipocket.domain.model.MigrationInfo
+import pro.junjie.kiwipocket.domain.model.MigrationResult
 import pro.junjie.kiwipocket.domain.model.NotificationPreference
 import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
@@ -110,6 +112,13 @@ class NotificationsViewModelTest {
         override suspend fun assignPrivateIp(instanceId: Long, ip: String?): List<String> = error("unused")
 
         override suspend fun deletePrivateIp(instanceId: Long, ip: String) = error("unused")
+        override suspend fun fetchMigrationLocations(instanceId: Long): MigrationInfo = error("unused")
+
+        override suspend fun startMigration(instanceId: Long, location: String): MigrationResult = error("unused")
+
+        override suspend fun mountIso(instanceId: Long, iso: String) = error("unused")
+
+        override suspend fun unmountIso(instanceId: Long) = error("unused")
     }
 
     private val samplePrefs =

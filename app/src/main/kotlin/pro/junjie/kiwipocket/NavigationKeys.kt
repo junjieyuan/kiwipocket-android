@@ -35,3 +35,9 @@ import kotlinx.serialization.Serializable
 
 /** 通知设置页（邮件通知偏好）。 */
 @Serializable data class Notifications(val instanceId: Long) : NavKey
+
+/** 迁移页（更换数据中心）。 */
+@Serializable data class Migration(val instanceId: Long) : NavKey
+
+/** ISO 镜像页（挂载 / 卸载启动镜像）。 */
+@Serializable data class Iso(val instanceId: Long) : NavKey

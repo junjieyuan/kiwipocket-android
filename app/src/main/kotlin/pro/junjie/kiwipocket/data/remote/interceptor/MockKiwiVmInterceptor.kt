@@ -59,6 +59,11 @@ class MockKiwiVmInterceptor @Inject constructor(
                 path.endsWith("backup/copyToSnapshot") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("getNotificationPreferences") -> notificationPreferencesJson()
                 path.endsWith("setNotificationPreferences") -> """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("migrate/getLocations") -> migrationLocationsJson()
+                path.endsWith("migrate/start") ->
+                    """{"error":0,"message":"OK (mock)","notificationEmail":"demo@example.com","newIps":["203.0.113.50"]}"""
+                path.endsWith("iso/mount") || path.endsWith("iso/unmount") ->
+                    """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""
@@ -269,6 +274,22 @@ class MockKiwiVmInterceptor @Inject constructor(
             {"preference_id": 1, "name": "快照创建完成通知", "state": 1},
             {"preference_id": 2, "name": "账户安全通知", "state": 0}
           ]
+        }
+        """.trimIndent()
+
+    /** migrate/getLocations 演示响应：descriptions / dataTransferMultipliers 为对象形态。 */
+    private fun migrationLocationsJson(): String =
+        """
+        {
+          "error": 0,
+          "currentLocation": "USCA_2",
+          "locations": ["USCA_2", "USCM_1", "EUSH_1"],
+          "descriptions": {
+            "USCA_2": "Los Angeles, CA (CN2 GIA)",
+            "USCM_1": "Seattle, WA",
+            "EUSH_1": "Salt Lake City, UT"
+          },
+          "dataTransferMultipliers": {"USCA_2": 1.0, "USCM_1": 1.0, "EUSH_1": 2.0}
         }
         """.trimIndent()
 

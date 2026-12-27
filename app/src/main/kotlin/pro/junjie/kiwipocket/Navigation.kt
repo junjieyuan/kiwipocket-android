@@ -10,7 +10,9 @@ import pro.junjie.kiwipocket.ui.instances.abuse.AbuseScreen
 import pro.junjie.kiwipocket.ui.instances.add.AddInstanceScreen
 import pro.junjie.kiwipocket.ui.instances.credentials.CredentialsScreen
 import pro.junjie.kiwipocket.ui.instances.detail.InstanceDetailScreen
+import pro.junjie.kiwipocket.ui.instances.iso.IsoScreen
 import pro.junjie.kiwipocket.ui.instances.list.InstanceListScreen
+import pro.junjie.kiwipocket.ui.instances.migration.MigrationScreen
 import pro.junjie.kiwipocket.ui.instances.notifications.NotificationsScreen
 import pro.junjie.kiwipocket.ui.instances.network.NetworkScreen
 import pro.junjie.kiwipocket.ui.instances.reinstall.ReinstallScreen
@@ -53,6 +55,8 @@ fun MainNavigation() {
                         onNetworkClick = { backStack.add(Network(key.instanceId)) },
                         onSnapshotsClick = { backStack.add(Snapshots(key.instanceId)) },
                         onNotificationsClick = { backStack.add(Notifications(key.instanceId)) },
+                        onMigrationClick = { backStack.add(Migration(key.instanceId)) },
+                        onIsoClick = { backStack.add(Iso(key.instanceId)) },
                     )
                 }
                 entry<AddInstance> {
@@ -102,6 +106,18 @@ fun MainNavigation() {
                 }
                 entry<Notifications> { key ->
                     NotificationsScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Migration> { key ->
+                    MigrationScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Iso> { key ->
+                    IsoScreen(
                         instanceId = key.instanceId,
                         onBack = { backStack.removeLastOrNull() },
                     )

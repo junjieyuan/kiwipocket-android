@@ -16,6 +16,7 @@ import pro.junjie.kiwipocket.data.remote.dto.KiwiVmResponse
 import pro.junjie.kiwipocket.data.remote.dto.GetPolicyViolationsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSuspensionDetailsDto
 import pro.junjie.kiwipocket.data.remote.dto.Ipv6AddDto
+import pro.junjie.kiwipocket.data.remote.dto.IsoActionDto
 import pro.junjie.kiwipocket.data.remote.dto.NetworkActionDto
 import pro.junjie.kiwipocket.data.remote.dto.PrivateIpAssignDto
 import pro.junjie.kiwipocket.data.remote.dto.PrivateIpAvailableDto
@@ -30,7 +31,9 @@ import pro.junjie.kiwipocket.data.remote.dto.SnapshotCreateDto
 import pro.junjie.kiwipocket.data.remote.dto.SnapshotExportDto
 import pro.junjie.kiwipocket.data.remote.dto.SnapshotListDto
 import pro.junjie.kiwipocket.data.remote.dto.BackupListDto
+import pro.junjie.kiwipocket.data.remote.dto.GetMigrationLocationsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetNotificationPreferencesDto
+import pro.junjie.kiwipocket.data.remote.dto.MigrateStartDto
 import pro.junjie.kiwipocket.data.remote.dto.SetNotificationPreferencesDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
@@ -39,6 +42,8 @@ import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
+import pro.junjie.kiwipocket.domain.model.MigrationInfo
+import pro.junjie.kiwipocket.domain.model.MigrationResult
 import pro.junjie.kiwipocket.domain.model.NotificationPreference
 import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
@@ -445,6 +450,54 @@ class DefaultVpsControlRepository @Inject constructor(
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
         parseBody(body, SetNotificationPreferencesDto.serializer())
+    }
+
+    override suspend fun fetchMigrationLocations(instanceId: Long): MigrationInfo {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.migrateGetLocations(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, GetMigrationLocationsDto.serializer()).toDomain()
+    }
+
+    override suspend fun startMigration(instanceId: Long, location: String): MigrationResult {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.migrateStart(veid, apiKey, location)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        val dto = parseBody(body, MigrateStartDto.serializer())
+        return MigrationResult(
+            notificationEmail = dto.notificationEmail,
+            newIps = dto.newIps,
+        )
+    }
+
+    override suspend fun mountIso(instanceId: Long, iso: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.isoMount(veid, apiKey, iso)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, IsoActionDto.serializer())
+    }
+
+    override suspend fun unmountIso(instanceId: Long) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.isoUnmount(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, IsoActionDto.serializer())
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */
