@@ -8,33 +8,38 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pro.junjie.kiwipocket.R
 import pro.junjie.kiwipocket.domain.model.NotificationPreference
+import pro.junjie.kiwipocket.ui.components.BannerCard
+import pro.junjie.kiwipocket.ui.components.BannerTone
+import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.components.SectionCard
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 
 @Composable
@@ -56,11 +61,6 @@ fun NotificationsScreen(
     )
 }
 
-/**
- * 通知设置页：接收邮箱 + 各项邮件通知开关。
- *
- * 开关切换即提交（乐观更新，失败回滚），提交期间禁用全部开关避免并发覆盖。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Notifications(
@@ -71,25 +71,23 @@ internal fun Notifications(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.notifications_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
+            KiwiTopAppBar(
+                title = stringResource(R.string.notifications_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
                 actions = {
-                    TextButton(onClick = onRefresh, enabled = !uiState.isSaving) {
-                        Text(stringResource(R.string.action_refresh))
+                    IconButton(onClick = onRefresh, enabled = !uiState.isSaving) {
+                        Icon(
+                            imageVector = KiwiIcons.Refresh,
+                            contentDescription = stringResource(R.string.action_refresh),
+                        )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
             )
         },
     ) { innerPadding ->
@@ -103,11 +101,9 @@ internal fun Notifications(
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
                 }
                 uiState.errorMessage != null && uiState.preferences.isEmpty() -> {
-                    Text(
-                        text = uiState.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
-                    )
+                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        BannerCard(message = uiState.errorMessage, tone = BannerTone.ERROR)
+                    }
                 }
                 else -> {
                     Column(
@@ -117,47 +113,40 @@ internal fun Notifications(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        val email = uiState.notificationEmail
-                        if (email != null) {
-                            Text(
-                                text = stringResource(R.string.notifications_email_format, email),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        HorizontalDivider()
-
-                        if (uiState.preferences.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.notifications_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        uiState.preferences.forEach { preference ->
-                            PreferenceRow(
-                                preference = preference,
-                                enabled = !uiState.isSaving,
-                                onToggle = { onToggle(preference.preferenceId, it) },
-                            )
-                        }
-
                         if (uiState.saveSucceeded) {
-                            Text(
-                                text = stringResource(R.string.notifications_save_success),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                            BannerCard(
+                                message = stringResource(R.string.notifications_save_success),
+                                tone = BannerTone.SUCCESS,
                             )
                             LaunchedEffect(Unit) { onConsumeSaveResult() }
                         }
 
                         uiState.errorMessage?.let {
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            BannerCard(message = it, tone = BannerTone.ERROR)
+                        }
+
+                        SectionCard(
+                            title = stringResource(R.string.notifications_title),
+                            subtitle =
+                                uiState.notificationEmail?.let {
+                                    stringResource(R.string.notifications_email_format, it)
+                                },
+                            icon = KiwiIcons.Notifications,
+                        ) {
+                            if (uiState.preferences.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.notifications_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            uiState.preferences.forEach { preference ->
+                                PreferenceItemRow(
+                                    preference = preference,
+                                    enabled = !uiState.isSaving,
+                                    onToggle = { onToggle(preference.preferenceId, it) },
+                                )
+                            }
                         }
                     }
                 }
@@ -166,36 +155,56 @@ internal fun Notifications(
     }
 }
 
-/** 单条偏好行：名称 + 开关。名称缺失时回退为「通知 #ID」。 */
 @Composable
-private fun PreferenceRow(
+private fun PreferenceItemRow(
     preference: NotificationPreference,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .toggleable(
+                    value = preference.enabled,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onToggle,
+                ),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Text(
-            text = preference.name ?: stringResource(R.string.notifications_preference_fallback, preference.preferenceId.toString()),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(
-            checked = preference.enabled,
-            onCheckedChange = onToggle,
-            enabled = enabled,
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text =
+                    preference.name
+                        ?: stringResource(
+                            R.string.notifications_preference_fallback,
+                            preference.preferenceId.toString(),
+                        ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = preference.enabled,
+                onCheckedChange = null,
+                enabled = enabled,
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun NotificationsPreview() {
-    KiwiPocketTheme {
+    KiwiPocketTheme(dynamicColor = false) {
         Notifications(
             uiState =
                 NotificationsUiState(

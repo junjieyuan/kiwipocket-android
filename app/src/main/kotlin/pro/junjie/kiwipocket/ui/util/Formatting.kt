@@ -58,4 +58,8 @@ object Formatting {
         ).joinToString(" / ") { (value, window) ->
             value?.let { "$window ${String.format(Locale.getDefault(), "%.2f", it)}" } ?: "—"
         }
+
+    /** 格式化单个时间窗的负载均值（如「1m 0.18」）。 */
+    fun formatLoadWindow(window: String, value: Float?): String =
+        value?.let { "$window ${String.format(Locale.getDefault(), "%.2f", it)}" } ?: "$window —"
 }

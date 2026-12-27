@@ -1,30 +1,39 @@
 package pro.junjie.kiwipocket.ui.instances.snapshots
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,12 +44,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import android.content.ClipData
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -49,6 +59,11 @@ import kotlinx.coroutines.launch
 import pro.junjie.kiwipocket.R
 import pro.junjie.kiwipocket.domain.model.Backup
 import pro.junjie.kiwipocket.domain.model.Snapshot
+import pro.junjie.kiwipocket.ui.components.BannerCard
+import pro.junjie.kiwipocket.ui.components.BannerTone
+import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.components.SectionCard
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 import pro.junjie.kiwipocket.ui.util.Formatting
 
@@ -78,12 +93,6 @@ fun SnapshotsScreen(
     )
 }
 
-/**
- * 快照与备份页：快照列表（创建 / 恢复 / 置顶 / 导出 / 删除 / 跨实例导入）
- * 与自动备份列表（转为快照）。
- *
- * 恢复快照会覆盖全部数据，删除不可撤销，均需二次确认。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Snapshots(
@@ -101,7 +110,6 @@ internal fun Snapshots(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 待确认 / 待输入的操作状态（null 表示无对话框）
     var showCreateDialog by remember { mutableStateOf(false) }
     var createDescription by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<Snapshot?>(null) }
@@ -110,26 +118,23 @@ internal fun Snapshots(
     var importVeid by remember { mutableStateOf("") }
     var importToken by remember { mutableStateOf("") }
     var pendingCopyBackup by remember { mutableStateOf<Backup?>(null) }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.snapshots_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
+            KiwiTopAppBar(
+                title = stringResource(R.string.snapshots_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
                 actions = {
-                    TextButton(onClick = onRefresh, enabled = !uiState.isActing) {
-                        Text(stringResource(R.string.action_refresh))
+                    IconButton(onClick = onRefresh, enabled = !uiState.isActing) {
+                        Icon(
+                            imageVector = KiwiIcons.Refresh,
+                            contentDescription = stringResource(R.string.action_refresh),
+                        )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
             )
         },
     ) { innerPadding ->
@@ -145,11 +150,9 @@ internal fun Snapshots(
                 uiState.errorMessage != null &&
                     uiState.snapshots.isEmpty() &&
                     uiState.backups.isEmpty() -> {
-                    Text(
-                        text = uiState.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
-                    )
+                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        BannerCard(message = uiState.errorMessage, tone = BannerTone.ERROR)
+                    }
                 }
                 else -> {
                     Column(
@@ -159,6 +162,24 @@ internal fun Snapshots(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        if (uiState.isActing) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                            )
+                        }
+
+                        uiState.lastAction?.let { action ->
+                            BannerCard(
+                                message = stringResource(actionSuccessMessageRes(action)),
+                                tone = BannerTone.SUCCESS,
+                            )
+                            LaunchedEffect(action) { onConsumeLastAction() }
+                        }
+
+                        uiState.errorMessage?.let {
+                            BannerCard(message = it, tone = BannerTone.ERROR)
+                        }
+
                         SnapshotsSection(
                             snapshots = uiState.snapshots,
                             isActing = uiState.isActing,
@@ -179,30 +200,11 @@ internal fun Snapshots(
                             onExportClick = onExport,
                         )
 
-                        HorizontalDivider()
-
                         BackupsSection(
                             backups = uiState.backups,
                             isActing = uiState.isActing,
                             onCopyClick = { pendingCopyBackup = it },
                         )
-
-                        uiState.lastAction?.let { action ->
-                            Text(
-                                text = stringResource(actionSuccessMessageRes(action)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            LaunchedEffect(action) { onConsumeLastAction() }
-                        }
-
-                        uiState.errorMessage?.let {
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
                     }
                 }
             }
@@ -214,18 +216,20 @@ internal fun Snapshots(
             onDismissRequest = { showCreateDialog = false },
             title = { Text(stringResource(R.string.snapshot_create_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.snapshot_create_hint))
                     OutlinedTextField(
                         value = createDescription,
                         onValueChange = { createDescription = it },
                         label = { Text(stringResource(R.string.snapshot_description_label)) },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showCreateDialog = false
                         onCreate(createDescription)
@@ -245,24 +249,28 @@ internal fun Snapshots(
             onDismissRequest = { showImportDialog = false },
             title = { Text(stringResource(R.string.snapshot_import_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.snapshot_import_hint))
                     OutlinedTextField(
                         value = importVeid,
                         onValueChange = { importVeid = it },
                         label = { Text(stringResource(R.string.snapshot_import_veid_label)) },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = importToken,
                         onValueChange = { importToken = it },
                         label = { Text(stringResource(R.string.snapshot_import_token_label)) },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showImportDialog = false
                         onImport(importVeid, importToken)
@@ -291,11 +299,16 @@ internal fun Snapshots(
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingRestore = null
                         onRestore(snapshot.fileName)
                     },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                 ) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = {
@@ -319,11 +332,16 @@ internal fun Snapshots(
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingDelete = null
                         onDelete(snapshot.fileName)
                     },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                 ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
@@ -340,7 +358,7 @@ internal fun Snapshots(
             title = { Text(stringResource(R.string.backup_confirm_copy_title)) },
             text = { Text(stringResource(R.string.backup_confirm_copy_message)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingCopyBackup = null
                         onCopyBackup(backup.backupToken)
@@ -363,7 +381,6 @@ internal fun Snapshots(
     }
 }
 
-/** 快照区：创建 / 导入入口 + 快照卡片列表。 */
 @Composable
 private fun SnapshotsSection(
     snapshots: List<Snapshot>,
@@ -376,25 +393,40 @@ private fun SnapshotsSection(
     onExportClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.snapshots_section_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.snapshots_section_title),
+        icon = KiwiIcons.Snapshots,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Button(
                 onClick = onCreateClick,
                 enabled = !isActing,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                Text(stringResource(R.string.snapshot_create))
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.snapshot_create),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onImportClick,
                 enabled = !isActing,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                Text(stringResource(R.string.snapshot_import))
+                Text(
+                    text = stringResource(R.string.snapshot_import),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (snapshots.isEmpty()) {
@@ -403,10 +435,10 @@ private fun SnapshotsSection(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Column
+            return@SectionCard
         }
         snapshots.forEach { snapshot ->
-            SnapshotCard(
+            SnapshotItemCard(
                 snapshot = snapshot,
                 isActing = isActing,
                 onDeleteClick = { onDeleteClick(snapshot) },
@@ -418,9 +450,8 @@ private fun SnapshotsSection(
     }
 }
 
-/** 单个快照卡片：元信息 + 恢复 / 置顶 / 导出 / 删除操作。 */
 @Composable
-private fun SnapshotCard(
+private fun SnapshotItemCard(
     snapshot: Snapshot,
     isActing: Boolean,
     onDeleteClick: () -> Unit,
@@ -429,105 +460,136 @@ private fun SnapshotCard(
     onExportClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = snapshot.fileName,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (snapshot.sticky) {
-                Text(
-                    text = stringResource(R.string.snapshot_sticky_badge),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        val meta =
-            listOfNotNull(
-                snapshot.os,
-                snapshot.sizeBytes?.let { Formatting.formatBytes(it) },
-                snapshot.purgesInDays?.let {
-                    stringResource(R.string.snapshot_purges_in_format, it.toString())
-                },
-            ).joinToString(" · ")
-        if (meta.isNotEmpty()) {
-            Text(
-                text = meta,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        snapshot.description?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // 恢复会覆盖全部数据：危险操作，错误色标识
-            OutlinedButton(
-                onClick = onRestoreClick,
-                enabled = !isActing,
-                modifier = Modifier.weight(1f),
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.snapshot_restore),
-                    color = MaterialTheme.colorScheme.error,
+                    text = snapshot.fileName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                if (snapshot.sticky) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = KiwiIcons.PushPin,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.snapshot_sticky_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+                }
             }
-            OutlinedButton(
-                onClick = onToggleStickyClick,
-                enabled = !isActing,
-                modifier = Modifier.weight(1f),
-            ) {
+
+            snapshot.description?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    text =
-                        stringResource(
-                            if (snapshot.sticky) {
-                                R.string.snapshot_unsticky
-                            } else {
-                                R.string.snapshot_sticky
-                            },
-                        ),
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = onExportClick,
-                enabled = !isActing,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(R.string.snapshot_export))
-            }
-            OutlinedButton(
-                onClick = onDeleteClick,
-                enabled = !isActing,
-                modifier = Modifier.weight(1f),
-            ) {
+
+            val meta =
+                listOfNotNull(
+                    snapshot.os,
+                    snapshot.sizeBytes?.let { Formatting.formatBytes(it) },
+                    snapshot.purgesInDays?.let {
+                        stringResource(R.string.snapshot_purges_in_format, it.toString())
+                    },
+                ).joinToString(" · ")
+            if (meta.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.action_delete),
-                    color = MaterialTheme.colorScheme.error,
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = onToggleStickyClick,
+                    enabled = !isActing,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                if (snapshot.sticky) R.string.snapshot_unsticky else R.string.snapshot_sticky,
+                            ),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onExportClick,
+                    enabled = !isActing,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.snapshot_export),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = onRestoreClick,
+                    enabled = !isActing,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.snapshot_restore),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                TextButton(
+                    onClick = onDeleteClick,
+                    enabled = !isActing,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
     }
 }
 
-/** 自动备份区：备份卡片列表（可转为快照）。 */
 @Composable
 private fun BackupsSection(
     backups: List<Backup>,
@@ -535,50 +597,64 @@ private fun BackupsSection(
     onCopyClick: (Backup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.backups_section_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.backups_section_title),
+        icon = KiwiIcons.Storage,
+        iconTint = MaterialTheme.colorScheme.secondary,
+        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
         if (backups.isEmpty()) {
             Text(
                 text = stringResource(R.string.backups_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Column
+            return@SectionCard
         }
         backups.forEach { backup ->
-            Column(
-                Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
-                val meta =
-                    listOfNotNull(
-                        backup.os,
-                        backup.sizeBytes?.let { Formatting.formatBytes(it) },
-                        backup.timestampEpochSeconds?.let { Formatting.formatDateTime(it) },
-                    ).joinToString(" · ")
-                if (meta.isNotEmpty()) {
-                    Text(
-                        text = meta,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                OutlinedButton(
-                    onClick = { onCopyClick(backup) },
-                    enabled = !isActing,
-                    modifier = Modifier.fillMaxWidth(),
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.backup_copy_to_snapshot))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (backup.os != null) {
+                            Text(
+                                text = backup.os,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        }
+                        val meta =
+                            listOfNotNull(
+                                backup.sizeBytes?.let { Formatting.formatBytes(it) },
+                                backup.timestampEpochSeconds?.let { Formatting.formatDateTime(it) },
+                            ).joinToString(" · ")
+                        if (meta.isNotEmpty()) {
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = { onCopyClick(backup) },
+                        enabled = !isActing,
+                    ) {
+                        Text(stringResource(R.string.backup_copy_to_snapshot))
+                    }
                 }
             }
         }
     }
 }
 
-/** 导出 token 展示对话框：token 仅供一次性复制，关闭后不再展示。 */
 @Composable
 private fun ExportTokenDialog(
     token: String,
@@ -592,17 +668,24 @@ private fun ExportTokenDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.snapshot_export_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.snapshot_export_hint))
-                Text(
-                    text = token,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                )
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = token,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     scope.launch {
                         clipboard.setClipEntry(
@@ -618,7 +701,6 @@ private fun ExportTokenDialog(
     )
 }
 
-/** 操作成功提示对应的字符串资源。 */
 private fun actionSuccessMessageRes(action: SnapshotAction): Int =
     when (action) {
         SnapshotAction.CREATE -> R.string.snapshot_create_submitted
@@ -631,10 +713,10 @@ private fun actionSuccessMessageRes(action: SnapshotAction): Int =
         SnapshotAction.COPY_BACKUP -> R.string.backup_copy_submitted
     }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 820)
 @Composable
 private fun SnapshotsPreview() {
-    KiwiPocketTheme {
+    KiwiPocketTheme(dynamicColor = false) {
         Snapshots(
             uiState =
                 SnapshotsUiState(
@@ -644,7 +726,7 @@ private fun SnapshotsPreview() {
                             Snapshot(
                                 fileName = "snapshot-2026-01-01_12-00.tar.gz",
                                 os = "debian-12",
-                                description = "重装前备份",
+                                description = "重装系统前完整备份",
                                 sizeBytes = 3_221_225_472,
                                 sticky = false,
                                 purgesInDays = 6,

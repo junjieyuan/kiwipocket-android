@@ -2,26 +2,42 @@
 
     <!-- Instance list -->
     <string name="instances_title">My Instances</string>
+    <string name="instances_count_format">%1$d VPS instances configured</string>
     <string name="instance_add">Add Instance</string>
     <string name="instance_veid_format">VEID %1$s</string>
     <string name="instances_empty_title">No instances yet</string>
-    <string name="instances_empty_subtitle">Tap + to add your first VPS</string>
+    <string name="instances_empty_subtitle">Add your first BandwagonHost VPS to monitor status and manage services</string>
 
     <!-- Instance detail -->
     <string name="instance_detail_title">Instance Details</string>
-    <string name="detail_status">Status</string>
+    <string name="detail_overview_title">Node Overview</string>
+    <string name="detail_power_controls">Power Controls</string>
+    <string name="detail_management_title">Tools &amp; Management</string>
+    <string name="detail_system_maintenance">System Maintenance</string>
+    <string name="detail_reinstall_subtitle">Install a new OS template (wipes all disk data)</string>
+    <string name="detail_stats_subtitle">Traffic charts &amp; audit logs</string>
+    <string name="detail_network_subtitle">Hostname, rDNS, IPv6 &amp; private IPs</string>
+    <string name="detail_snapshots_subtitle">Snapshots &amp; automatic backups</string>
+    <string name="detail_credentials_subtitle">SSH keys &amp; root password</string>
+    <string name="detail_migration_subtitle">Move to another datacenter</string>
+    <string name="detail_iso_subtitle">Mount or unmount boot image</string>
+    <string name="detail_notifications_subtitle">Email notification switches</string>
+    <string name="detail_abuse_subtitle">Rate limits &amp; policy records</string>
+    <string name="detail_traffic_label">Monthly Traffic</string>
+    <string name="detail_memory_label">Memory</string>
+    <string name="detail_disk_label">Disk Storage</string>
+    <string name="detail_usage_pair_format">%1$s / %2$s</string>
     <string name="detail_hostname">Hostname</string>
     <string name="detail_ip">Main IP</string>
     <string name="detail_veid">VEID</string>
     <string name="detail_live_error_format">Live data unavailable (%1$s); showing cached data</string>
     <string name="detail_resource_usage">Resource Usage</string>
-    <string name="detail_data_usage_format">Data usage: %1$s / %2$s</string>
     <string name="detail_data_reset_format">Next reset: %1$s</string>
-    <string name="detail_memory_usage_format">Memory usage: %1$s / %2$s</string>
     <string name="detail_load_average">Load Average</string>
     <string name="detail_load_average_tip">Load average indicates how busy the system is. Values close to the CPU core count are normal; consistently higher values mean the system is overloaded.</string>
     <string name="detail_reinstall">Reinstall OS</string>
     <string name="reinstall_title">Reinstall OS</string>
+    <string name="reinstall_warning_banner">Reinstalling permanently wipes all disk data on this instance. Make sure important data is backed up first.</string>
     <string name="reinstall_current_os_format">Current OS: %1$s</string>
     <string name="reinstall_select_os">Target OS</string>
     <string name="reinstall_current_suffix"> (currently installed)</string>
@@ -113,7 +129,6 @@
     <string name="network_hostname_title">Hostname</string>
     <string name="network_current_hostname_format">Current hostname: %1$s</string>
     <string name="network_new_hostname_label">New hostname</string>
-    <string name="network_save_hostname">Save hostname</string>
     <string name="network_hostname_success">Hostname submitted</string>
     <string name="network_ptr_title">rDNS (PTR records)</string>
     <string name="network_no_ipv4">No IPv4 addresses</string>
@@ -164,6 +179,8 @@
     <!-- Add instance -->
     <string name="instance_add_title">Add Instance</string>
     <string name="instance_edit_title">Edit Instance</string>
+    <string name="add_instance_section_title">Instance Credentials</string>
+    <string name="add_instance_section_subtitle">Encrypted locally via Android Keystore; connects directly to KiwiVM</string>
     <string name="confirm_delete_title">Delete Instance</string>
     <string name="confirm_delete_message">This instance and its stored API key cannot be recovered. Delete "%1$s"?</string>
     <string name="add_instance_nickname_label">Nickname</string>
@@ -185,6 +202,9 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_copy">Copy</string>
+    <string name="action_copied">Copied to clipboard</string>
+    <string name="action_show_password">Show key</string>
+    <string name="action_hide_password">Hide key</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_close">Close</string>
 
