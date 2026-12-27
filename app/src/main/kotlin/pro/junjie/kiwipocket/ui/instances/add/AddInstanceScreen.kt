@@ -2,14 +2,15 @@ package pro.junjie.kiwipocket.ui.instances.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -18,20 +19,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pro.junjie.kiwipocket.R
+import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.components.SectionCard
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 
 @Composable
@@ -68,84 +78,128 @@ internal fun AddInstance(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    var apiKeyVisible by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            if (uiState.isEditMode) R.string.instance_edit_title else R.string.instance_add_title,
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
+            KiwiTopAppBar(
+                title =
+                    stringResource(
+                        if (uiState.isEditMode) R.string.instance_edit_title else R.string.instance_add_title,
+                    ),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            OutlinedTextField(
-                value = uiState.nickname,
-                onValueChange = onNicknameChange,
-                label = { Text(stringResource(R.string.add_instance_nickname_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = uiState.veid,
-                onValueChange = onVeidChange,
-                label = { Text(stringResource(R.string.add_instance_veid_label)) },
-                isError = uiState.veid.isNotBlank() && !uiState.isVeidNumeric,
-                supportingText = {
-                    if (uiState.veid.isNotBlank() && !uiState.isVeidNumeric) {
-                        Text(stringResource(R.string.add_instance_veid_error))
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = uiState.apiKey,
-                onValueChange = onApiKeyChange,
-                label = { Text(stringResource(R.string.add_instance_api_key_label)) },
-                supportingText = {
-                    Text(
-                        stringResource(
-                            if (uiState.isEditMode) {
-                                R.string.add_instance_api_key_keep_helper
-                            } else {
-                                R.string.add_instance_api_key_helper
-                            },
+            SectionCard(
+                title = stringResource(R.string.add_instance_section_title),
+                subtitle = stringResource(R.string.add_instance_section_subtitle),
+                icon = KiwiIcons.Key,
+            ) {
+                OutlinedTextField(
+                    value = uiState.nickname,
+                    onValueChange = onNicknameChange,
+                    label = { Text(stringResource(R.string.add_instance_nickname_label)) },
+                    leadingIcon = {
+                        Icon(imageVector = KiwiIcons.Server, contentDescription = null)
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = uiState.veid,
+                    onValueChange = onVeidChange,
+                    label = { Text(stringResource(R.string.add_instance_veid_label)) },
+                    isError = uiState.veid.isNotBlank() && !uiState.isVeidNumeric,
+                    supportingText =
+                        if (uiState.veid.isNotBlank() && !uiState.isVeidNumeric) {
+                            { Text(stringResource(R.string.add_instance_veid_error)) }
+                        } else {
+                            null
+                        },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next,
                         ),
-                    )
-                },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = uiState.apiKey,
+                    onValueChange = onApiKeyChange,
+                    label = { Text(stringResource(R.string.add_instance_api_key_label)) },
+                    leadingIcon = {
+                        Icon(imageVector = KiwiIcons.Key, contentDescription = null)
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
+                            Icon(
+                                imageVector =
+                                    if (apiKeyVisible) KiwiIcons.VisibilityOff else KiwiIcons.Visibility,
+                                contentDescription =
+                                    stringResource(
+                                        if (apiKeyVisible) {
+                                            R.string.action_hide_password
+                                        } else {
+                                            R.string.action_show_password
+                                        },
+                                    ),
+                            )
+                        }
+                    },
+                    supportingText = {
+                        Text(
+                            stringResource(
+                                if (uiState.isEditMode) {
+                                    R.string.add_instance_api_key_keep_helper
+                                } else {
+                                    R.string.add_instance_api_key_helper
+                                },
+                            ),
+                        )
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    visualTransformation =
+                        if (apiKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             Button(
                 onClick = onSave,
                 enabled = uiState.canSave,
-                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                contentPadding = PaddingValues(vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
-                Text(stringResource(R.string.action_save))
+                Text(
+                    text = stringResource(R.string.action_save),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
     }
@@ -154,9 +208,9 @@ internal fun AddInstance(
 @Preview(showBackground = true)
 @Composable
 private fun AddInstancePreview() {
-    KiwiPocketTheme {
+    KiwiPocketTheme(dynamicColor = false) {
         AddInstance(
-            uiState = AddInstanceUiState(nickname = "Tokyo VPS", veid = "1234567", apiKey = "secret"),
+            uiState = AddInstanceUiState(nickname = "Tokyo CN2 GIA", veid = "1234567", apiKey = "secret"),
             onNicknameChange = {},
             onVeidChange = {},
             onApiKeyChange = {},

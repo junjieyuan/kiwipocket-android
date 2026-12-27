@@ -4,26 +4,42 @@
 
     <!-- 实例列表 -->
     <string name="instances_title">我的实例</string>
+    <string name="instances_count_format">已配置 %1$d 台 VPS 实例</string>
     <string name="instance_add">添加实例</string>
     <string name="instance_veid_format">VEID %1$s</string>
     <string name="instances_empty_title">还没有实例</string>
-    <string name="instances_empty_subtitle">点击右下角 + 添加你的第一台 VPS</string>
+    <string name="instances_empty_subtitle">添加你的第一台搬瓦工 VPS，随时查看状态与管理服务</string>
 
     <!-- 实例详情 -->
     <string name="instance_detail_title">实例详情</string>
-    <string name="detail_status">运行状态</string>
+    <string name="detail_overview_title">节点信息</string>
+    <string name="detail_power_controls">电源控制</string>
+    <string name="detail_management_title">功能与管理</string>
+    <string name="detail_system_maintenance">系统维护</string>
+    <string name="detail_reinstall_subtitle">更换系统模板（将清空全部磁盘数据）</string>
+    <string name="detail_stats_subtitle">流量走势与操作审计</string>
+    <string name="detail_network_subtitle">主机名、rDNS、IPv6 与内网</string>
+    <string name="detail_snapshots_subtitle">快照创建、恢复与自动备份</string>
+    <string name="detail_credentials_subtitle">SSH 公钥与 Root 密码</string>
+    <string name="detail_migration_subtitle">更换机房数据中心</string>
+    <string name="detail_iso_subtitle">挂载或卸载启动镜像</string>
+    <string name="detail_notifications_subtitle">邮件通知偏好开关</string>
+    <string name="detail_abuse_subtitle">速率限制与违规处理</string>
+    <string name="detail_traffic_label">月度流量</string>
+    <string name="detail_memory_label">内存占用</string>
+    <string name="detail_disk_label">磁盘空间</string>
+    <string name="detail_usage_pair_format">%1$s / %2$s</string>
     <string name="detail_hostname">主机名</string>
     <string name="detail_ip">主 IP</string>
     <string name="detail_veid">VEID</string>
     <string name="detail_live_error_format">实时数据获取失败（%1$s），当前展示缓存数据</string>
     <string name="detail_resource_usage">资源用量</string>
-    <string name="detail_data_usage_format">流量用量：%1$s / %2$s</string>
     <string name="detail_data_reset_format">下次重置：%1$s</string>
-    <string name="detail_memory_usage_format">内存用量：%1$s / %2$s</string>
     <string name="detail_load_average">负载均值</string>
     <string name="detail_load_average_tip">负载均值反映系统繁忙程度。数值接近 CPU 核心数属正常，持续高于核心数说明系统过载。</string>
     <string name="detail_reinstall">重装系统</string>
     <string name="reinstall_title">重装系统</string>
+    <string name="reinstall_warning_banner">重装系统将彻底抹除实例上的全部磁盘数据且无法恢复，请确保已完成重要数据备份。</string>
     <string name="reinstall_current_os_format">当前系统：%1$s</string>
     <string name="reinstall_select_os">目标系统</string>
     <string name="reinstall_current_suffix">（当前已安装）</string>
@@ -115,7 +131,6 @@
     <string name="network_hostname_title">主机名</string>
     <string name="network_current_hostname_format">当前主机名：%1$s</string>
     <string name="network_new_hostname_label">新主机名</string>
-    <string name="network_save_hostname">保存主机名</string>
     <string name="network_hostname_success">主机名已提交</string>
     <string name="network_ptr_title">rDNS（PTR 记录）</string>
     <string name="network_no_ipv4">暂无 IPv4 地址</string>
@@ -166,6 +181,8 @@
     <!-- 添加实例 -->
     <string name="instance_add_title">添加实例</string>
     <string name="instance_edit_title">编辑实例</string>
+    <string name="add_instance_section_title">实例连接凭证</string>
+    <string name="add_instance_section_subtitle">凭证使用 Android Keystore 本地加密存储，仅直连官方 KiwiVM 接口</string>
     <string name="confirm_delete_title">删除实例</string>
     <string name="confirm_delete_message">删除后该实例及其保存的 API Key 将无法恢复。确定删除「%1$s」吗？</string>
     <string name="add_instance_nickname_label">昵称</string>
@@ -187,6 +204,9 @@
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
     <string name="action_copy">复制</string>
+    <string name="action_copied">已复制到剪贴板</string>
+    <string name="action_show_password">显示密钥</string>
+    <string name="action_hide_password">隐藏密钥</string>
     <string name="action_refresh">刷新</string>
     <string name="action_close">关闭</string>
 

@@ -1,31 +1,38 @@
 package pro.junjie.kiwipocket.ui.instances.credentials
 
 import android.content.ClipData
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
@@ -47,6 +56,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import pro.junjie.kiwipocket.R
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
+import pro.junjie.kiwipocket.ui.components.BannerCard
+import pro.junjie.kiwipocket.ui.components.BannerTone
+import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.components.SectionCard
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 
 @Composable
@@ -69,12 +83,6 @@ fun CredentialsScreen(
     )
 }
 
-/**
- * 凭证管理页：SSH 密钥查看 / 更新 + root 密码重置。
- *
- * 安全说明：页面上展示的密钥与新密码均为敏感凭证，仅在内存中一次性展示，
- * 不写入日志、不持久化；网络层由 MaskingHttpLogger 脱敏。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Credentials(
@@ -89,8 +97,11 @@ internal fun Credentials(
     var keysInput by remember { mutableStateOf("") }
     var showUpdateConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val copiedMsg = stringResource(R.string.action_copied)
 
-    // 更新成功后清空输入框；“更新成功”提示保留到用户再次编辑时清除
     LaunchedEffect(uiState.keysUpdated) {
         if (uiState.keysUpdated) {
             keysInput = ""
@@ -98,19 +109,13 @@ internal fun Credentials(
     }
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.credentials_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
+            KiwiTopAppBar(
+                title = stringResource(R.string.credentials_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -124,11 +129,9 @@ internal fun Credentials(
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
                 }
                 uiState.errorMessage != null && uiState.sshKeys == null -> {
-                    Text(
-                        text = uiState.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
-                    )
+                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        BannerCard(message = uiState.errorMessage, tone = BannerTone.ERROR)
+                    }
                 }
                 else -> {
                     Column(
@@ -138,6 +141,10 @@ internal fun Credentials(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        uiState.errorMessage?.let {
+                            BannerCard(message = it, tone = BannerTone.ERROR)
+                        }
+
                         SshKeysSection(
                             sshKeys = uiState.sshKeys,
                             keysInput = keysInput,
@@ -148,24 +155,26 @@ internal fun Credentials(
                             isUpdating = uiState.isUpdatingKeys,
                             keysUpdated = uiState.keysUpdated,
                             onUpdateClick = { showUpdateConfirm = true },
+                            onCopied = {
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(copiedMsg)
+                                }
+                            },
                         )
-
-                        HorizontalDivider()
 
                         RootPasswordSection(
                             newPassword = uiState.newPassword,
                             isResetting = uiState.isResettingPassword,
                             onResetClick = { showResetConfirm = true },
                             onConsumeNewPassword = onConsumeNewPassword,
+                            onCopied = {
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(copiedMsg)
+                                }
+                            },
                         )
-
-                        uiState.errorMessage?.let {
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
                     }
                 }
             }
@@ -178,7 +187,7 @@ internal fun Credentials(
             title = { Text(stringResource(R.string.credentials_confirm_update_title)) },
             text = { Text(stringResource(R.string.credentials_confirm_update_message)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showUpdateConfirm = false
                         onUpdateSshKeys(keysInput)
@@ -199,11 +208,16 @@ internal fun Credentials(
             title = { Text(stringResource(R.string.credentials_confirm_reset_title)) },
             text = { Text(stringResource(R.string.credentials_confirm_reset_message)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showResetConfirm = false
                         onResetRootPassword()
                     },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                 ) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = {
@@ -223,40 +237,42 @@ private fun SshKeysSection(
     isUpdating: Boolean,
     keysUpdated: Boolean,
     onUpdateClick: () -> Unit,
+    onCopied: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.credentials_ssh_keys_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        // 实例级（per-VM）密钥始终优先于账户级密钥，排在最前
-        SshKeyRow(
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.credentials_ssh_keys_title),
+        icon = KiwiIcons.Key,
+    ) {
+        SshKeyItem(
             label = stringResource(R.string.credentials_vm_keys),
             fullKeys = sshKeys?.preferredKeys,
             displayKeys = sshKeys?.shortenedPreferredKeys,
+            onCopied = onCopied,
         )
-        SshKeyRow(
+        SshKeyItem(
             label = stringResource(R.string.credentials_veid_keys),
             fullKeys = sshKeys?.veidKeys,
             displayKeys = sshKeys?.shortenedVeidKeys,
+            onCopied = onCopied,
         )
-        SshKeyRow(
+        SshKeyItem(
             label = stringResource(R.string.credentials_user_keys),
             fullKeys = sshKeys?.userKeys,
             displayKeys = sshKeys?.shortenedUserKeys,
+            onCopied = onCopied,
         )
-        Text(
-            text = stringResource(R.string.credentials_keys_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+
+        BannerCard(
+            message = stringResource(R.string.credentials_keys_hint),
+            tone = BannerTone.INFO,
         )
 
         if (keysUpdated) {
-            Text(
-                text = stringResource(R.string.credentials_keys_updated),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
+            BannerCard(
+                message = stringResource(R.string.credentials_keys_updated),
+                tone = BannerTone.SUCCESS,
             )
         }
 
@@ -266,68 +282,84 @@ private fun SshKeysSection(
             label = { Text(stringResource(R.string.credentials_update_keys_label)) },
             enabled = !isUpdating,
             minLines = 3,
+            shape = MaterialTheme.shapes.medium,
+            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        if (isUpdating) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(CircleShape))
+        }
+
+        Button(
+            onClick = onUpdateClick,
+            enabled = keysInput.isNotBlank() && !isUpdating,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Button(
-                onClick = onUpdateClick,
-                enabled = keysInput.isNotBlank() && !isUpdating,
-            ) {
-                Text(stringResource(R.string.credentials_update_keys))
-            }
-            if (isUpdating) {
-                CircularProgressIndicator()
-            }
+            Text(stringResource(R.string.credentials_update_keys))
         }
     }
 }
 
-/**
- * 单组 SSH 密钥行：标签 + 展示值（优先使用服务端缩短版本，避免长密钥撑爆布局），
- * 复制按钮始终复制完整密钥；未配置时显示占位文案。
- */
 @Composable
-private fun SshKeyRow(
+private fun SshKeyItem(
     label: String,
     fullKeys: String?,
     displayKeys: String?,
+    onCopied: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val emptyText = stringResource(R.string.credentials_keys_empty)
-    Row(
-        modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val hasKey = !fullKeys.isNullOrBlank()
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = displayKeys ?: fullKeys ?: emptyText,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-        if (!fullKeys.isNullOrBlank()) {
-            TextButton(
-                onClick = {
-                    scope.launch {
-                        clipboard.setClipEntry(
-                            ClipEntry(ClipData.newPlainText("KiwiPocket", fullKeys)),
-                        )
-                    }
-                },
-            ) {
-                Text(stringResource(R.string.action_copy))
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = displayKeys ?: fullKeys ?: emptyText,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = if (hasKey) FontFamily.Monospace else FontFamily.Default,
+                    color =
+                        if (hasKey) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        },
+                )
+            }
+            if (hasKey) {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            clipboard.setClipEntry(
+                                ClipEntry(ClipData.newPlainText("KiwiPocket", fullKeys)),
+                            )
+                            onCopied()
+                        }
+                    },
+                ) {
+                    Icon(
+                        imageVector = KiwiIcons.Copy,
+                        contentDescription = stringResource(R.string.action_copy),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }
@@ -339,19 +371,93 @@ private fun RootPasswordSection(
     isResetting: Boolean,
     onResetClick: () -> Unit,
     onConsumeNewPassword: () -> Unit,
+    onCopied: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.credentials_root_password_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        // 重置会使旧密码立即失效，属危险操作：错误色按钮 + 二次确认
+
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.credentials_root_password_title),
+        icon = KiwiIcons.Shield,
+        iconTint = MaterialTheme.colorScheme.onErrorContainer,
+        iconContainerColor = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        newPassword?.let { password ->
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.credentials_new_password),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            )
+                            Text(
+                                text = password,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                scope.launch {
+                                    clipboard.setClipEntry(
+                                        ClipEntry(ClipData.newPlainText("KiwiPocket", password)),
+                                    )
+                                    onCopied()
+                                }
+                            },
+                        ) {
+                            Icon(KiwiIcons.Copy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.action_copy))
+                        }
+                    }
+                    BannerCard(
+                        message = stringResource(R.string.credentials_password_warning),
+                        tone = BannerTone.WARNING,
+                    )
+                    TextButton(
+                        onClick = onConsumeNewPassword,
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text(stringResource(R.string.credentials_dismiss_password))
+                    }
+                }
+            }
+        }
+
+        if (isResetting) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text(
+                    text = stringResource(R.string.credentials_resetting),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
         OutlinedButton(
             onClick = onResetClick,
             enabled = !isResetting,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
@@ -359,66 +465,13 @@ private fun RootPasswordSection(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        if (isResetting) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                CircularProgressIndicator()
-                Text(
-                    text = stringResource(R.string.credentials_resetting),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-        newPassword?.let { password ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.credentials_new_password),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = password,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                clipboard.setClipEntry(
-                                    ClipEntry(ClipData.newPlainText("KiwiPocket", password)),
-                                )
-                            }
-                        },
-                    ) {
-                        Text(stringResource(R.string.action_copy))
-                    }
-                }
-                Text(
-                    text = stringResource(R.string.credentials_password_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                TextButton(onClick = onConsumeNewPassword) {
-                    Text(stringResource(R.string.credentials_dismiss_password))
-                }
-            }
-        }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 920)
 @Composable
 private fun CredentialsPreview() {
-    KiwiPocketTheme {
+    KiwiPocketTheme(dynamicColor = false) {
         Credentials(
             uiState =
                 CredentialsUiState(
@@ -427,12 +480,12 @@ private fun CredentialsPreview() {
                         SshKeysInfo(
                             preferredKeys = "ssh-rsa AAAAB3NzaC1yc2EAAA... root@demo-vps",
                             veidKeys = "ssh-rsa AAAAB3NzaC1yc2EAAADemoVeid demo@account",
-                            userKeys = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoUser demo@laptop",
-                            shortenedPreferredKeys = "ssh-rsa AAAAB3…",
-                            shortenedVeidKeys = "ssh-rsa AAAAB3…",
-                            shortenedUserKeys = "ssh-ed25519 AAAAC3…",
+                            userKeys = null,
+                            shortenedPreferredKeys = "ssh-rsa AAAAB3… root@demo-vps",
+                            shortenedVeidKeys = "ssh-rsa AAAAB3… demo@account",
+                            shortenedUserKeys = null,
                         ),
-                    newPassword = "mock-new-password",
+                    newPassword = "kW9#mP2xL8qR",
                 ),
             onUpdateSshKeys = {},
             onResetRootPassword = {},

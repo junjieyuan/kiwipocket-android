@@ -1,5 +1,6 @@
 package pro.junjie.kiwipocket.ui.instances.network
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,28 +8,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,16 +38,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import pro.junjie.kiwipocket.R
+import pro.junjie.kiwipocket.ui.components.BannerCard
+import pro.junjie.kiwipocket.ui.components.BannerTone
+import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.components.SectionCard
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 
 @Composable
@@ -71,11 +85,6 @@ fun NetworkScreen(
     )
 }
 
-/**
- * 网络设置页：主机名、rDNS（PTR）、IPv6 子网、私有 IP。
- *
- * 释放 IPv6 子网与删除私有 IP 为破坏性操作，需二次确认。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Network(
@@ -91,27 +100,20 @@ internal fun Network(
     modifier: Modifier = Modifier,
 ) {
     var hostnameInput by remember { mutableStateOf("") }
-    // 每个 IPv4 的 PTR 输入框内容
     val ptrInputs = remember { mutableStateMapOf<String, String>() }
     var selectedPrivateIp by remember { mutableStateOf<String?>(null) }
     var availableExpanded by remember { mutableStateOf(false) }
     var pendingDeleteIpv6 by remember { mutableStateOf<String?>(null) }
     var pendingDeletePrivateIp by remember { mutableStateOf<String?>(null) }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.network_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
+            KiwiTopAppBar(
+                title = stringResource(R.string.network_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -125,11 +127,9 @@ internal fun Network(
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
                 }
                 uiState.errorMessage != null && uiState.hostname == null && uiState.ipv4Addresses.isEmpty() -> {
-                    Text(
-                        text = uiState.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
-                    )
+                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        BannerCard(message = uiState.errorMessage, tone = BannerTone.ERROR)
+                    }
                 }
                 else -> {
                     Column(
@@ -139,6 +139,24 @@ internal fun Network(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        if (uiState.isWorking) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                            )
+                        }
+
+                        uiState.lastAction?.let { action ->
+                            BannerCard(
+                                message = stringResource(actionMessageRes(action)),
+                                tone = BannerTone.SUCCESS,
+                            )
+                            LaunchedEffect(action) { onConsumeLastAction() }
+                        }
+
+                        uiState.errorMessage?.let {
+                            BannerCard(message = it, tone = BannerTone.ERROR)
+                        }
+
                         HostnameSection(
                             currentHostname = uiState.hostname,
                             input = hostnameInput,
@@ -146,8 +164,6 @@ internal fun Network(
                             isWorking = uiState.isWorking,
                             onSave = { onSetHostname(hostnameInput) },
                         )
-
-                        HorizontalDivider()
 
                         PtrSection(
                             ipv4Addresses = uiState.ipv4Addresses,
@@ -158,8 +174,6 @@ internal fun Network(
                             onSet = { ip -> onSetPtr(ip, ptrInputs[ip].orEmpty()) },
                         )
 
-                        HorizontalDivider()
-
                         Ipv6Section(
                             subnets = uiState.ipv6Subnets,
                             maxCount = uiState.maxIpv6Count,
@@ -167,8 +181,6 @@ internal fun Network(
                             onAddClick = onAddIpv6,
                             onDeleteClick = { pendingDeleteIpv6 = it },
                         )
-
-                        HorizontalDivider()
 
                         PrivateIpSection(
                             supported = uiState.privateNetworkSupported,
@@ -186,23 +198,6 @@ internal fun Network(
                             onAssignRandom = { onAssignPrivateIp(null) },
                             onDeleteClick = { pendingDeletePrivateIp = it },
                         )
-
-                        uiState.lastAction?.let { action ->
-                            Text(
-                                text = stringResource(actionMessageRes(action)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            LaunchedEffect(action) { onConsumeLastAction() }
-                        }
-
-                        uiState.errorMessage?.let {
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
                     }
                 }
             }
@@ -215,11 +210,16 @@ internal fun Network(
             title = { Text(stringResource(R.string.network_confirm_delete_ipv6_title)) },
             text = { Text(stringResource(R.string.network_confirm_delete_ipv6_message, subnet)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingDeleteIpv6 = null
                         onDeleteIpv6(subnet)
                     },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                 ) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = {
@@ -236,11 +236,16 @@ internal fun Network(
             title = { Text(stringResource(R.string.network_confirm_delete_private_ip_title)) },
             text = { Text(stringResource(R.string.network_confirm_delete_private_ip_message, ip)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingDeletePrivateIp = null
                         onDeletePrivateIp(ip)
                     },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                 ) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = {
@@ -252,7 +257,6 @@ internal fun Network(
     }
 }
 
-/** 主机名区：当前值 + 修改输入。 */
 @Composable
 private fun HostnameSection(
     currentHostname: String?,
@@ -262,36 +266,39 @@ private fun HostnameSection(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.network_hostname_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        currentHostname?.let {
-            Text(
-                text = stringResource(R.string.network_current_hostname_format, it),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        OutlinedTextField(
-            value = input,
-            onValueChange = onInputChange,
-            label = { Text(stringResource(R.string.network_new_hostname_label)) },
-            enabled = !isWorking,
-            singleLine = true,
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.network_hostname_title),
+        subtitle =
+            currentHostname?.let {
+                stringResource(R.string.network_current_hostname_format, it)
+            },
+        icon = KiwiIcons.Server,
+    ) {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = onSave,
-            enabled = input.isNotBlank() && !isWorking,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.network_save_hostname))
+            OutlinedTextField(
+                value = input,
+                onValueChange = onInputChange,
+                label = { Text(stringResource(R.string.network_new_hostname_label)) },
+                enabled = !isWorking,
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = onSave,
+                enabled = input.isNotBlank() && !isWorking,
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
         }
     }
 }
 
-/** rDNS（PTR）区：每个 IPv4 一行，显示当前 PTR 并可修改。 */
 @Composable
 private fun PtrSection(
     ipv4Addresses: List<String>,
@@ -302,53 +309,67 @@ private fun PtrSection(
     onSet: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.network_ptr_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.network_ptr_title),
+        icon = KiwiIcons.Network,
+        iconTint = MaterialTheme.colorScheme.secondary,
+        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
         if (ipv4Addresses.isEmpty()) {
             Text(
                 text = stringResource(R.string.network_no_ipv4),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Column
+            return@SectionCard
         }
         ipv4Addresses.forEach { ip ->
-            Column(
-                Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                val currentPtr = ptrRecords[ip]
-                Text(
-                    text = if (currentPtr.isNullOrBlank()) {
-                        stringResource(R.string.network_ptr_row_format, ip, stringResource(R.string.network_ptr_unset))
-                    } else {
-                        stringResource(R.string.network_ptr_row_format, ip, currentPtr)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
-                        value = ptrInputs[ip].orEmpty(),
-                        onValueChange = { onPtrInputChange(ip, it) },
-                        label = { Text(stringResource(R.string.network_ptr_input_label)) },
-                        enabled = !isWorking,
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
+                    val currentPtr = ptrRecords[ip]
+                    Text(
+                        text =
+                            if (currentPtr.isNullOrBlank()) {
+                                stringResource(
+                                    R.string.network_ptr_row_format,
+                                    ip,
+                                    stringResource(R.string.network_ptr_unset),
+                                )
+                            } else {
+                                stringResource(R.string.network_ptr_row_format, ip, currentPtr)
+                            },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(
-                        onClick = { onSet(ip) },
-                        enabled = ptrInputs[ip].isNullOrBlank().not() && !isWorking,
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(stringResource(R.string.action_save))
+                        OutlinedTextField(
+                            value = ptrInputs[ip].orEmpty(),
+                            onValueChange = { onPtrInputChange(ip, it) },
+                            label = { Text(stringResource(R.string.network_ptr_input_label)) },
+                            enabled = !isWorking,
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FilledTonalButton(
+                            onClick = { onSet(ip) },
+                            enabled = !ptrInputs[ip].isNullOrBlank() && !isWorking,
+                        ) {
+                            Text(stringResource(R.string.action_save))
+                        }
                     }
                 }
             }
@@ -356,7 +377,6 @@ private fun PtrSection(
     }
 }
 
-/** IPv6 区：子网列表（可释放）+ 分配新子网。 */
 @Composable
 private fun Ipv6Section(
     subnets: List<String>,
@@ -366,18 +386,27 @@ private fun Ipv6Section(
     onDeleteClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.network_ipv6_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        if (maxCount != null) {
-            Text(
-                text = stringResource(R.string.network_ipv6_max_format, subnets.size, maxCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.network_ipv6_title),
+        icon = KiwiIcons.Network,
+        trailingHeader =
+            maxCount?.let { limit ->
+                {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.network_ipv6_max_format, subnets.size, limit),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            },
+    ) {
         if (subnets.isEmpty()) {
             Text(
                 text = stringResource(R.string.network_ipv6_empty),
@@ -386,41 +415,23 @@ private fun Ipv6Section(
             )
         }
         subnets.forEach { subnet ->
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = subnet,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontFamily = FontFamily.Monospace,
-                )
-                TextButton(
-                    onClick = { onDeleteClick(subnet) },
-                    enabled = !isWorking,
-                ) {
-                    Text(
-                        text = stringResource(R.string.network_delete_ipv6),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+            AddressItemRow(
+                address = subnet,
+                deleteLabel = stringResource(R.string.network_delete_ipv6),
+                enabled = !isWorking,
+                onDelete = { onDeleteClick(subnet) },
+            )
         }
-        Button(
+        FilledTonalButton(
             onClick = onAddClick,
             enabled = !isWorking,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.network_add_ipv6))
         }
-        if (isWorking) {
-            CircularProgressIndicator()
-        }
     }
 }
 
-/** 私有 IP 区：已分配列表（可删除）+ 分配（指定或随机）。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PrivateIpSection(
@@ -437,19 +448,19 @@ private fun PrivateIpSection(
     onDeleteClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.network_private_ip_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.network_private_ip_title),
+        icon = KiwiIcons.Network,
+        iconTint = MaterialTheme.colorScheme.tertiary,
+        iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+    ) {
         if (!supported) {
-            // 套餐 / 机房不支持私有网络：不展示分配入口，改用本地化提示。
-            Text(
-                text = stringResource(R.string.network_private_ip_unsupported),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            BannerCard(
+                message = stringResource(R.string.network_private_ip_unsupported),
+                tone = BannerTone.INFO,
             )
-            return@Column
+            return@SectionCard
         }
         if (assignedIps.isEmpty()) {
             Text(
@@ -459,26 +470,12 @@ private fun PrivateIpSection(
             )
         }
         assignedIps.forEach { ip ->
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = ip,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontFamily = FontFamily.Monospace,
-                )
-                TextButton(
-                    onClick = { onDeleteClick(ip) },
-                    enabled = !isWorking,
-                ) {
-                    Text(
-                        text = stringResource(R.string.network_delete_private_ip),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+            AddressItemRow(
+                address = ip,
+                deleteLabel = stringResource(R.string.network_delete_private_ip),
+                enabled = !isWorking,
+                onDelete = { onDeleteClick(ip) },
+            )
         }
         if (availableIps.isNotEmpty()) {
             ExposedDropdownMenuBox(
@@ -493,9 +490,11 @@ private fun PrivateIpSection(
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = availableExpanded) },
                     enabled = !isWorking,
                     singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 )
                 ExposedDropdownMenu(
                     expanded = availableExpanded,
@@ -520,7 +519,7 @@ private fun PrivateIpSection(
                 ) {
                     Text(stringResource(R.string.network_assign_selected))
                 }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = onAssignRandom,
                     enabled = !isWorking,
                     modifier = Modifier.weight(1f),
@@ -529,8 +528,7 @@ private fun PrivateIpSection(
                 }
             }
         } else {
-            // 无可分配列表时仍允许随机分配
-            Button(
+            FilledTonalButton(
                 onClick = onAssignRandom,
                 enabled = !isWorking,
                 modifier = Modifier.fillMaxWidth(),
@@ -541,7 +539,64 @@ private fun PrivateIpSection(
     }
 }
 
-/** 操作成功提示文案的资源映射。 */
+@Composable
+private fun AddressItemRow(
+    address: String,
+    deleteLabel: String,
+    enabled: Boolean,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = address,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = {
+                    scope.launch {
+                        clipboard.setClipEntry(
+                            ClipEntry(ClipData.newPlainText("KiwiPocket", address)),
+                        )
+                    }
+                },
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = KiwiIcons.Copy,
+                    contentDescription = stringResource(R.string.action_copy),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            TextButton(
+                onClick = onDelete,
+                enabled = enabled,
+            ) {
+                Text(
+                    text = deleteLabel,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
 private fun actionMessageRes(action: NetworkAction): Int =
     when (action) {
         NetworkAction.SET_HOSTNAME -> R.string.network_hostname_success
@@ -552,21 +607,21 @@ private fun actionMessageRes(action: NetworkAction): Int =
         NetworkAction.DELETE_PRIVATE_IP -> R.string.network_delete_private_ip_success
     }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 960)
 @Composable
 private fun NetworkPreview() {
-    KiwiPocketTheme {
+    KiwiPocketTheme(dynamicColor = false) {
         Network(
             uiState =
                 NetworkUiState(
                     isLoading = false,
-                    hostname = "demo-vps",
+                    hostname = "tokyo-node-01",
                     ipv4Addresses = listOf("198.51.100.100"),
-                    ipv6Subnets = listOf("2001:db8::/64"),
+                    ipv6Subnets = listOf("2001:db8:abcd:0012::/64"),
                     privateIpAddresses = listOf("10.0.0.2"),
                     availablePrivateIps = listOf("10.0.0.3", "10.0.0.4"),
-                    ptrRecords = mapOf("198.51.100.100" to "demo.example.com"),
-                    maxIpv6Count = 1,
+                    ptrRecords = mapOf("198.51.100.100" to "node01.example.com"),
+                    maxIpv6Count = 2,
                 ),
             onSetHostname = {},
             onSetPtr = { _, _ -> },

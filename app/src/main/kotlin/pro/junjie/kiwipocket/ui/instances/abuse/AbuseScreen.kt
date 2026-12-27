@@ -2,29 +2,25 @@ package pro.junjie.kiwipocket.ui.instances.abuse
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,8 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -45,6 +43,12 @@ import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.SuspensionRecord
+import pro.junjie.kiwipocket.ui.components.BannerCard
+import pro.junjie.kiwipocket.ui.components.BannerTone
+import pro.junjie.kiwipocket.ui.components.KeyValueRow
+import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.components.SectionCard
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 import pro.junjie.kiwipocket.ui.util.Formatting
 
@@ -67,11 +71,6 @@ fun AbuseScreen(
     )
 }
 
-/**
- * 滥用与暂停处理页：速率限制状态、暂停记录（可解除）、政策违规（可标记已处理）。
- *
- * unsuspend / resolvePolicyViolation 均为写操作，需二次确认。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Abuse(
@@ -82,24 +81,17 @@ internal fun Abuse(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 待确认的操作（null 表示无对话框）
     var pendingUnsuspendId by remember { mutableStateOf<Long?>(null) }
     var pendingResolveId by remember { mutableStateOf<Long?>(null) }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.abuse_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.primary,
-                ),
+            KiwiTopAppBar(
+                title = stringResource(R.string.abuse_title),
+                onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -119,11 +111,9 @@ internal fun Abuse(
                     uiState.rateLimit == null &&
                     uiState.suspensionDetails == null &&
                     uiState.policyViolations.isEmpty() -> {
-                    Text(
-                        text = uiState.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
-                    )
+                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        BannerCard(message = uiState.errorMessage, tone = BannerTone.ERROR)
+                    }
                 }
                 else -> {
                     Column(
@@ -133,9 +123,32 @@ internal fun Abuse(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        RateLimitSection(uiState.rateLimit)
+                        if (uiState.isActing) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                            )
+                        }
 
-                        HorizontalDivider()
+                        uiState.lastAction?.let { action ->
+                            BannerCard(
+                                message =
+                                    stringResource(
+                                        if (action == AbuseAction.UNSUSPEND) {
+                                            R.string.abuse_unsuspend_success
+                                        } else {
+                                            R.string.abuse_resolve_success
+                                        },
+                                    ),
+                                tone = BannerTone.SUCCESS,
+                            )
+                            LaunchedEffect(action) { onConsumeLastAction() }
+                        }
+
+                        uiState.errorMessage?.let {
+                            BannerCard(message = it, tone = BannerTone.ERROR)
+                        }
+
+                        RateLimitSection(uiState.rateLimit)
 
                         SuspensionSection(
                             details = uiState.suspensionDetails,
@@ -143,36 +156,11 @@ internal fun Abuse(
                             onUnsuspendClick = { pendingUnsuspendId = it },
                         )
 
-                        HorizontalDivider()
-
                         PolicyViolationsSection(
                             violations = uiState.policyViolations,
                             isActing = uiState.isActing,
                             onResolveClick = { pendingResolveId = it },
                         )
-
-                        uiState.lastAction?.let { action ->
-                            Text(
-                                text = stringResource(
-                                    if (action == AbuseAction.UNSUSPEND) {
-                                        R.string.abuse_unsuspend_success
-                                    } else {
-                                        R.string.abuse_resolve_success
-                                    },
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            LaunchedEffect(action) { onConsumeLastAction() }
-                        }
-
-                        uiState.errorMessage?.let {
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
                     }
                 }
             }
@@ -185,7 +173,7 @@ internal fun Abuse(
             title = { Text(stringResource(R.string.abuse_confirm_unsuspend_title)) },
             text = { Text(stringResource(R.string.abuse_confirm_unsuspend_message)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingUnsuspendId = null
                         onUnsuspend(recordId)
@@ -206,7 +194,7 @@ internal fun Abuse(
             title = { Text(stringResource(R.string.abuse_confirm_resolve_title)) },
             text = { Text(stringResource(R.string.abuse_confirm_resolve_message)) },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingResolveId = null
                         onResolveViolation(recordId)
@@ -222,29 +210,64 @@ internal fun Abuse(
     }
 }
 
-/** API 速率限制状态区。 */
 @Composable
 private fun RateLimitSection(
     rateLimit: RateLimitStatus?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = stringResource(R.string.abuse_rate_limit_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        SummaryRow(
-            stringResource(R.string.abuse_rate_limit_15min),
-            rateLimit?.remainingPoints15min?.toString() ?: "—",
-        )
-        SummaryRow(
-            stringResource(R.string.abuse_rate_limit_24h),
-            rateLimit?.remainingPoints24h?.toString() ?: "—",
-        )
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.abuse_rate_limit_title),
+        icon = KiwiIcons.Stats,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            RateMetricTile(
+                label = stringResource(R.string.abuse_rate_limit_15min),
+                value = rateLimit?.remainingPoints15min?.toString() ?: "—",
+                modifier = Modifier.weight(1f),
+            )
+            RateMetricTile(
+                label = stringResource(R.string.abuse_rate_limit_24h),
+                value = rateLimit?.remainingPoints24h?.toString() ?: "—",
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
-/** 暂停记录区：年度汇总 + 记录列表（is_soft=1 可解除）。 */
+@Composable
+private fun RateMetricTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineSmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SuspensionSection(
     details: SuspensionDetails?,
@@ -252,30 +275,33 @@ private fun SuspensionSection(
     onUnsuspendClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.abuse_suspension_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.abuse_suspension_title),
+        icon = KiwiIcons.Shield,
+        iconTint = MaterialTheme.colorScheme.secondary,
+        iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
         if (details == null) {
             Text(
                 text = stringResource(R.string.abuse_no_data),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Column
+            return@SectionCard
         }
-        SummaryRow(
-            stringResource(R.string.abuse_suspension_count),
-            details.suspensionCount?.toString() ?: "—",
+        KeyValueRow(
+            label = stringResource(R.string.abuse_suspension_count),
+            value = details.suspensionCount?.toString() ?: "—",
         )
-        SummaryRow(
-            stringResource(R.string.abuse_points_usage),
-            stringResource(
-                R.string.abuse_points_usage_format,
-                details.totalAbusePoints?.toString() ?: "—",
-                details.maxAbusePoints?.toString() ?: "—",
-            ),
+        KeyValueRow(
+            label = stringResource(R.string.abuse_points_usage),
+            value =
+                stringResource(
+                    R.string.abuse_points_usage_format,
+                    details.totalAbusePoints?.toString() ?: "—",
+                    details.maxAbusePoints?.toString() ?: "—",
+                ),
         )
         if (details.suspensions.isEmpty()) {
             Text(
@@ -303,46 +329,48 @@ private fun SuspensionRecordCard(
     onUnsuspendClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CardContainer(modifier) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = flagLabel(record.flag),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-            )
-            record.abusePoints?.let {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = stringResource(R.string.abuse_points_format, it.toString()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    text = flagLabel(record.flag),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                record.abusePoints?.let { points ->
+                    PointsBadge(points)
+                }
+            }
+            evidence?.let { EvidenceToggle(it) }
+            if (record.isSoft) {
+                Button(
+                    onClick = { onUnsuspendClick(record.recordId) },
+                    enabled = !isActing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.abuse_unsuspend))
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.abuse_unsuspend_contact_support),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        // is_soft=0 的记录无法通过 API 解除，仅提示联系客服
-        if (record.isSoft) {
-            Button(
-                onClick = { onUnsuspendClick(record.recordId) },
-                enabled = !isActing,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.abuse_unsuspend))
-            }
-        } else {
-            Text(
-                text = stringResource(R.string.abuse_unsuspend_contact_support),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        evidence?.let { EvidenceToggle(it) }
     }
 }
 
-/** 政策违规区：待处理违规列表（is_soft=1 可标记已处理）。 */
 @Composable
 private fun PolicyViolationsSection(
     violations: List<PolicyViolation>,
@@ -350,18 +378,30 @@ private fun PolicyViolationsSection(
     onResolveClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.abuse_violations_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.abuse_violations_title),
+        icon = KiwiIcons.Warning,
+        iconTint =
+            if (violations.isEmpty()) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.onErrorContainer
+            },
+        iconContainerColor =
+            if (violations.isEmpty()) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.errorContainer
+            },
+    ) {
         if (violations.isEmpty()) {
             Text(
                 text = stringResource(R.string.abuse_no_violations),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Column
+            return@SectionCard
         }
         violations.forEach { violation ->
             PolicyViolationCard(
@@ -380,124 +420,114 @@ private fun PolicyViolationCard(
     onResolveClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CardContainer(modifier) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = flagLabel(violation.flag),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-            )
-            violation.abusePoints?.let {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = stringResource(R.string.abuse_points_format, it.toString()),
-                    style = MaterialTheme.typography.labelMedium,
+                    text = flagLabel(violation.flag),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                violation.abusePoints?.let { points ->
+                    PointsBadge(points)
+                }
+            }
+            violation.suspendAtEpochSeconds?.let {
+                Text(
+                    text = stringResource(R.string.abuse_suspend_at_format, Formatting.formatDateTime(it)),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-        }
-        violation.suspendAtEpochSeconds?.let {
-            Text(
-                text = stringResource(R.string.abuse_suspend_at_format, Formatting.formatDateTime(it)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        violation.timestampEpochSeconds?.let {
-            Text(
-                text = stringResource(R.string.abuse_created_at_format, Formatting.formatDateTime(it)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        violation.evidenceData?.let { EvidenceToggle(it) }
-        if (violation.isSoft) {
-            Button(
-                onClick = { onResolveClick(violation.recordId) },
-                enabled = !isActing,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.abuse_resolve))
+            violation.timestampEpochSeconds?.let {
+                Text(
+                    text = stringResource(R.string.abuse_created_at_format, Formatting.formatDateTime(it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        } else {
-            Text(
-                text = stringResource(R.string.abuse_resolve_contact_support),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            violation.evidenceData?.let { EvidenceToggle(it) }
+            if (violation.isSoft) {
+                Button(
+                    onClick = { onResolveClick(violation.recordId) },
+                    enabled = !isActing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.abuse_resolve))
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.abuse_resolve_contact_support),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
-/** 可展开的长文本（投诉 / 违规详情），默认折叠避免撑爆列表。 */
+@Composable
+private fun PointsBadge(points: Long) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.abuse_points_format, points.toString()),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
 @Composable
 private fun EvidenceToggle(
     text: String,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(
             onClick = { expanded = !expanded },
             contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
         ) {
             Text(
-                text = stringResource(
-                    if (expanded) R.string.abuse_evidence_collapse else R.string.abuse_evidence_expand,
-                ),
+                text =
+                    stringResource(
+                        if (expanded) R.string.abuse_evidence_collapse else R.string.abuse_evidence_expand,
+                    ),
                 style = MaterialTheme.typography.labelMedium,
             )
         }
         if (expanded) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(10.dp),
+                )
+            }
         }
     }
 }
 
-/** 记录卡片容器：垂直间距块。 */
-@Composable
-private fun CardContainer(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun SummaryRow(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(text = value, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-/** 将服务端滥用类型标志映射为本地化文案；未知类型直接展示原始值。 */
 @Composable
 private fun flagLabel(flag: String?): String =
     when (flag) {
@@ -511,10 +541,10 @@ private fun flagLabel(flag: String?): String =
         else -> flag
     }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun AbusePreview() {
-    KiwiPocketTheme {
+    KiwiPocketTheme(dynamicColor = false) {
         Abuse(
             uiState =
                 AbuseUiState(
