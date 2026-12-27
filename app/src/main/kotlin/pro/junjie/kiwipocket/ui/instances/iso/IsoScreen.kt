@@ -74,6 +74,7 @@ internal fun Iso(
     modifier: Modifier = Modifier,
 ) {
     var isoPath by remember { mutableStateOf("") }
+    var showMountDialog by remember { mutableStateOf(false) }
     var showUnmountDialog by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -143,7 +144,7 @@ internal fun Iso(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
-                        onClick = { onMount(isoPath) },
+                        onClick = { showMountDialog = true },
                         enabled = !uiState.isActing && isoPath.isNotBlank(),
                         modifier = Modifier.weight(1f),
                     ) {
@@ -159,6 +160,29 @@ internal fun Iso(
                 }
             }
         }
+    }
+
+    if (showMountDialog) {
+        AlertDialog(
+            onDismissRequest = { showMountDialog = false },
+            title = { Text(stringResource(R.string.iso_confirm_mount_title)) },
+            text = {
+                Text(stringResource(R.string.iso_confirm_mount_message, isoPath.trim()))
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showMountDialog = false
+                        onMount(isoPath)
+                    },
+                ) { Text(stringResource(R.string.action_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMountDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     if (showUnmountDialog) {

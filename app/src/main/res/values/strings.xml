@@ -276,6 +276,8 @@
     <string name="iso_unmount">卸载镜像</string>
     <string name="iso_mount_submitted">镜像挂载已提交，请完全关机后再重启生效</string>
     <string name="iso_unmount_submitted">镜像卸载已提交，实例将恢复从主存储启动</string>
+    <string name="iso_confirm_mount_title">确认挂载镜像</string>
+    <string name="iso_confirm_mount_message">挂载后须将实例完全关机再重启才会从镜像「%1$s」启动；路径错误可能导致实例无法正常启动。确定挂载吗？</string>
     <string name="iso_confirm_unmount_title">确认卸载镜像</string>
     <string name="iso_confirm_unmount_message">卸载后实例将恢复从主存储启动。确定卸载吗？</string>
 </resources>
