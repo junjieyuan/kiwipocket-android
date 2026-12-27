@@ -240,4 +240,5 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `getSuspensionDetails` / `getPolicyViolations` / `unsuspend` / `resolvePolicyViolation` / `getRateLimitStatus` | ✅ 已接入（滥用与暂停页） |
 | `setHostname` / `setPTR` / `ipv6/add` / `ipv6/delete` / `privateIp/*` | ✅ 已接入（网络设置页） |
 | `snapshot/*` / `backup/list` / `backup/copyToSnapshot` | ✅ 已接入（快照与备份页；恢复/删除需二次确认，导出 token 仅一次性展示不持久化） |
-| 迁移 / ISO / 通知 / Shell | ❌ 未接入（按需实现） |
+| `kiwivm/getNotificationPreferences` / `kiwivm/setNotificationPreferences` | ✅ 已接入（通知设置页；开关乐观更新，失败回滚） |
+| 迁移 / ISO / Shell | ❌ 未接入（按需实现） |

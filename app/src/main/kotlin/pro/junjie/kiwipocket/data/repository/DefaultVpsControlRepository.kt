@@ -30,6 +30,8 @@ import pro.junjie.kiwipocket.data.remote.dto.SnapshotCreateDto
 import pro.junjie.kiwipocket.data.remote.dto.SnapshotExportDto
 import pro.junjie.kiwipocket.data.remote.dto.SnapshotListDto
 import pro.junjie.kiwipocket.data.remote.dto.BackupListDto
+import pro.junjie.kiwipocket.data.remote.dto.GetNotificationPreferencesDto
+import pro.junjie.kiwipocket.data.remote.dto.SetNotificationPreferencesDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
@@ -37,6 +39,8 @@ import pro.junjie.kiwipocket.domain.KiwiVmException
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
+import pro.junjie.kiwipocket.domain.model.NotificationPreference
+import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.SuspensionDetails
@@ -414,6 +418,33 @@ class DefaultVpsControlRepository @Inject constructor(
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
         parseBody(body, SnapshotActionDto.serializer())
+    }
+
+    override suspend fun fetchNotificationPreferences(instanceId: Long): NotificationPreferences {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.getNotificationPreferences(veid, apiKey)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        return parseBody(body, GetNotificationPreferencesDto.serializer()).toDomain()
+    }
+
+    override suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        // 服务端要求提交完整偏好列表：[{"preference_id":0,"state":1}, ...]
+        val jsonPreferences =
+            preferences.joinToString(",", prefix = "[", postfix = "]") { preference ->
+                """{"preference_id":${preference.preferenceId},"state":${if (preference.enabled) 1 else 0}}"""
+            }
+        val body =
+            try {
+                kiwiVmApi.setNotificationPreferences(veid, apiKey, jsonPreferences)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        parseBody(body, SetNotificationPreferencesDto.serializer())
     }
 
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */

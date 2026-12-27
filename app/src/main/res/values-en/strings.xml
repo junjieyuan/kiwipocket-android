@@ -226,4 +226,11 @@
     <string name="backup_confirm_copy_title">Convert to Snapshot</string>
     <string name="backup_confirm_copy_message">Convert this automatic backup into a restorable snapshot? Conversion runs asynchronously; check the snapshot list when done.</string>
     <string name="backup_copy_submitted">Backup-to-snapshot conversion submitted; check the snapshot list when done</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">Notification Settings</string>
+    <string name="notifications_email_format">Notification email: %1$s</string>
+    <string name="notifications_empty">No configurable notifications</string>
+    <string name="notifications_preference_fallback">Notification #%1$s</string>
+    <string name="notifications_save_success">Notification preferences saved</string>
 </resources>

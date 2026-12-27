@@ -3,6 +3,8 @@ package pro.junjie.kiwipocket.domain.repository
 import pro.junjie.kiwipocket.domain.model.AuditLogEntry
 import pro.junjie.kiwipocket.domain.model.AvailableOsInfo
 import pro.junjie.kiwipocket.domain.model.Backup
+import pro.junjie.kiwipocket.domain.model.NotificationPreference
+import pro.junjie.kiwipocket.domain.model.NotificationPreferences
 import pro.junjie.kiwipocket.domain.model.PolicyViolation
 import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
@@ -148,4 +150,16 @@ interface VpsControlRepository {
 
     /** 将自动备份转为可恢复快照。 */
     suspend fun copyBackupToSnapshot(instanceId: Long, backupToken: String)
+
+    // ---------- 以下为通知设置接口 ----------
+
+    /** 获取邮件通知偏好及接收邮箱。 */
+    suspend fun fetchNotificationPreferences(instanceId: Long): NotificationPreferences
+
+    /**
+     * 提交完整的通知偏好列表（服务端按提交内容整体覆盖）。
+     *
+     * @param preferences 更新后的完整偏好列表（未列出的项保持服务端现状）。
+     */
+    suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>)
 }
