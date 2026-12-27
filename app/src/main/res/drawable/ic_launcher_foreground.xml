@@ -1,30 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+
+    <!-- 整体柔和投影（Material Product Icon 层叠阴影） -->
+    <path
+        android:fillColor="#3000131F"
+        android:pathData="M33,37.5C33,33.63 36.13,30.5 40,30.5H68C71.87,30.5 75,33.63 75,37.5V50.2C77.35,50.72 79,52.8 79,55.3V66.5C79,74.78 72.28,81.5 64,81.5H44C35.72,81.5 29,74.78 29,66.5V55.3C29,52.8 30.65,50.72 33,50.2V37.5Z" />
+
+    <!-- 上层：探出口袋的白色 VPS 服务器刀片卡片 -->
+    <path
+        android:pathData="M40,28H68C71.87,28 75,31.13 75,35V60H33V35C33,31.13 36.13,28 40,28Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
+                android:endX="54"
+                android:endY="58"
+                android:startX="54"
+                android:startY="28"
                 android:type="linear">
                 <item
-                    android:color="#44000000"
+                    android:color="#FFFFFF"
                     android:offset="0.0" />
                 <item
-                    android:color="#00000000"
+                    android:color="#E8F5FF"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- 服务器状态指示灯外圈呼吸光晕（Kiwi 翠绿） -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:fillColor="#3316A34A"
+        android:pathData="M42.5,38.8m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+
+    <!-- 服务器运行状态指示灯（Kiwi 翠绿圆点） -->
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M42.5,38.8m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+
+    <!-- 服务器机架槽位条（双横条） -->
+    <path
+        android:fillColor="#00557A"
+        android:pathData="M51.3,35.2H67.2C67.97,35.2 68.6,35.83 68.6,36.6C68.6,37.37 67.97,38.0 67.2,38.0H51.3C50.53,38.0 49.9,37.37 49.9,36.6C49.9,35.83 50.53,35.2 51.3,35.2Z" />
+    <path
+        android:fillColor="#5B8CA6"
+        android:pathData="M51.3,40.0H62.5C63.27,40.0 63.9,40.63 63.9,41.4C63.9,42.17 63.27,42.8 62.5,42.8H51.3C50.53,42.8 49.9,42.17 49.9,41.4C49.9,40.63 50.53,40.0 51.3,40.0Z" />
+
+    <!-- 口袋边缘投射在服务器卡片上的柔和接触阴影 -->
+    <path
+        android:fillColor="#18002538"
+        android:pathData="M33,46.8Q54,51.5 75,46.8V54H33Z" />
+
+    <!-- 下层前景：Material 3 天青色圆润口袋（Pocket） -->
+    <path
+        android:pathData="M29,52.2C29,49.4 31.5,47.3 34.2,47.9Q54,52.4 73.8,47.9C76.5,47.3 79,49.4 79,52.2V64C79,72.28 72.28,79 64,79H44C35.72,79 29,72.28 29,64V52.2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="79"
+                android:startX="54"
+                android:startY="48"
+                android:type="linear">
+                <item
+                    android:color="#BAE8FF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#5EC0FA"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 口袋上沿高光描边 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34.2,48.3Q54,52.8 73.8,48.3"
+        android:strokeWidth="0.9"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- 口袋正面的终端控制符 ">_" -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M45.8,59.4L51.0,64.0L45.8,68.6"
+        android:strokeWidth="3.0"
+        android:strokeColor="#00344C"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54.6,68.6H62.4"
+        android:strokeWidth="3.0"
+        android:strokeColor="#00344C"
+        android:strokeLineCap="round" />
 </vector>

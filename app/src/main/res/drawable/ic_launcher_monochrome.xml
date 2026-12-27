@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Android 13+ 单色主题图标：使用负空间镂空区分服务器卡片与口袋层 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M40,28H68C71.87,28 75,31.13 75,35V45.0Q54,49.5 33,45.0V35C33,31.13 36.13,28 40,28Z M42.5,35.4A3.4,3.4 0,1 0,42.5 42.2A3.4,3.4 0,1 0,42.5 35.4Z M51.3,35.1H67.2A1.5,1.5 0,0 1,67.2 38.1H51.3A1.5,1.5 0,0 1,51.3 35.1Z M51.3,40.0H62.5A1.5,1.5 0,0 1,62.5 43.0H51.3A1.5,1.5 0,0 1,51.3 40.0Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M29,52.6C29,49.8 31.5,47.7 34.2,48.3Q54,52.8 73.8,48.3C76.5,47.7 79,49.8 79,52.6V64C79,72.28 72.28,79 64,79H44C35.72,79 29,72.28 29,64V52.6Z M44.7,58.3A1.6,1.6 0,0 1,46.9 58.2L52.3,62.9A1.6,1.6 0,0 1,52.3 65.3L46.9,70.0A1.6,1.6 0,1 1,44.8 67.6L48.8,64.1L44.8,60.6A1.6,1.6 0,0 1,44.7 58.3Z M54.6,67.0H62.4A1.6,1.6 0,0 1,62.4 70.2H54.6A1.6,1.6 0,0 1,54.6 67.0Z" />
+</vector>
