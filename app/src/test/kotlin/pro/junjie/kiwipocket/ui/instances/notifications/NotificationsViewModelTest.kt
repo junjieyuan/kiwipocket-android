@@ -126,8 +126,8 @@ class NotificationsViewModelTest {
             notificationEmail = "demo@example.com",
             preferences =
                 listOf(
-                    NotificationPreference(preferenceId = 0, name = "重装通知", enabled = true),
-                    NotificationPreference(preferenceId = 1, name = "快照通知", enabled = false),
+                    NotificationPreference(preferenceId = "0", category = "System", name = "重装通知", enabled = true),
+                    NotificationPreference(preferenceId = "1", category = "System", name = "快照通知", enabled = false),
                 ),
         )
 
@@ -172,15 +172,15 @@ class NotificationsViewModelTest {
             val repo = FakeVpsControlRepository(preferences = samplePrefs)
             val vm = NotificationsViewModel(repo)
             vm.bind(1)
-            vm.togglePreference(1, enabled = true)
+            vm.togglePreference("1", enabled = true)
             val state = vm.uiState.value
             assertFalse(state.isSaving)
             assertTrue(state.saveSucceeded)
             // 提交的是切换后的完整列表
             assertEquals(
                 listOf(
-                    NotificationPreference(preferenceId = 0, name = "重装通知", enabled = true),
-                    NotificationPreference(preferenceId = 1, name = "快照通知", enabled = true),
+                    NotificationPreference(preferenceId = "0", category = "System", name = "重装通知", enabled = true),
+                    NotificationPreference(preferenceId = "1", category = "System", name = "快照通知", enabled = true),
                 ),
                 repo.submitted,
             )
@@ -193,7 +193,7 @@ class NotificationsViewModelTest {
             val repo = FakeVpsControlRepository(preferences = samplePrefs)
             val vm = NotificationsViewModel(repo)
             vm.bind(1)
-            vm.togglePreference(0, enabled = true)
+            vm.togglePreference("0", enabled = true)
             assertNull(repo.submitted)
         }
 
@@ -203,7 +203,7 @@ class NotificationsViewModelTest {
             val repo = FakeVpsControlRepository(preferences = samplePrefs, saveError = KiwiVmException(5, "save failed"))
             val vm = NotificationsViewModel(repo)
             vm.bind(1)
-            vm.togglePreference(1, enabled = true)
+            vm.togglePreference("1", enabled = true)
             val state = vm.uiState.value
             assertFalse(state.isSaving)
             assertFalse(state.saveSucceeded)
@@ -218,7 +218,7 @@ class NotificationsViewModelTest {
             val repo = FakeVpsControlRepository(preferences = samplePrefs)
             val vm = NotificationsViewModel(repo)
             vm.bind(1)
-            vm.togglePreference(1, enabled = true)
+            vm.togglePreference("1", enabled = true)
             vm.consumeSaveResult()
             assertFalse(vm.uiState.value.saveSucceeded)
         }

@@ -65,7 +65,7 @@ fun NotificationsScreen(
 @Composable
 internal fun Notifications(
     uiState: NotificationsUiState,
-    onToggle: (Int, Boolean) -> Unit,
+    onToggle: (String, Boolean) -> Unit,
     onRefresh: () -> Unit,
     onConsumeSaveResult: () -> Unit,
     onBack: () -> Unit,
@@ -140,13 +140,27 @@ internal fun Notifications(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            uiState.preferences.forEach { preference ->
-                                PreferenceItemRow(
-                                    preference = preference,
-                                    enabled = !uiState.isSaving,
-                                    onToggle = { onToggle(preference.preferenceId, it) },
-                                )
-                            }
+                            // 服务端按分类返回（Bandwidth Alerts / Security Notifications 等），
+                            // groupBy 保持首次出现顺序；无分类（旧扁平形态）时不显示分组头。
+                            uiState.preferences
+                                .groupBy { it.category }
+                                .forEach { (category, preferences) ->
+                                    if (category != null) {
+                                        Text(
+                                            text = category,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(top = 8.dp),
+                                        )
+                                    }
+                                    preferences.forEach { preference ->
+                                        PreferenceItemRow(
+                                            preference = preference,
+                                            enabled = !uiState.isSaving,
+                                            onToggle = { onToggle(preference.preferenceId, it) },
+                                        )
+                                    }
+                                }
                         }
                     }
                 }
@@ -212,9 +226,24 @@ private fun NotificationsPreview() {
                     notificationEmail = "demo@example.com",
                     preferences =
                         listOf(
-                            NotificationPreference(preferenceId = 0, name = "OS 重装完成通知", enabled = true),
-                            NotificationPreference(preferenceId = 1, name = "快照创建完成通知", enabled = true),
-                            NotificationPreference(preferenceId = 2, name = "账户安全通知", enabled = false),
+                            NotificationPreference(
+                                preferenceId = "kiwivm-os-reload-completed",
+                                category = "System Notifications",
+                                name = "OS 重装完成通知",
+                                enabled = true,
+                            ),
+                            NotificationPreference(
+                                preferenceId = "bandwidth-usage-alert-80",
+                                category = "Bandwidth Alerts",
+                                name = "Bandwidth usage alert at 80% threshold",
+                                enabled = true,
+                            ),
+                            NotificationPreference(
+                                preferenceId = "security-successful-login",
+                                category = "Security Notifications",
+                                name = "Successful login to KiwiVM",
+                                enabled = false,
+                            ),
                         ),
                 ),
             onToggle = { _, _ -> },

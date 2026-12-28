@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.ResponseBody
 import pro.junjie.kiwipocket.data.local.crypto.CredentialCipher
 import pro.junjie.kiwipocket.data.local.db.InstanceDao
@@ -332,7 +333,7 @@ class DefaultVpsControlRepository @Inject constructor(
             } catch (e: IOException) {
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
-        return parseBody(body, SnapshotListDto.serializer()).toDomain()
+        return parseBody(body, SnapshotListDto.serializer()).toDomain(json)
     }
 
     override suspend fun createSnapshot(instanceId: Long, description: String?) {
@@ -411,7 +412,7 @@ class DefaultVpsControlRepository @Inject constructor(
             } catch (e: IOException) {
                 throw KiwiVmException(null, "网络请求失败，请检查连接", e)
             }
-        return parseBody(body, BackupListDto.serializer()).toDomain()
+        return parseBody(body, BackupListDto.serializer()).toDomain(json)
     }
 
     override suspend fun copyBackupToSnapshot(instanceId: Long, backupToken: String) {
@@ -438,10 +439,12 @@ class DefaultVpsControlRepository @Inject constructor(
 
     override suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>) {
         val (veid, apiKey) = requireCredentials(instanceId)
-        // 服务端要求提交完整偏好列表：[{"preference_id":0,"state":1}, ...]
+        // 服务端要求提交完整偏好列表：[{"preference_id":"<键>","state":1}, ...]。
+        // 线上核实的偏好 ID 为字符串键（如 bandwidth-usage-alert-40），
+        // 经 JsonPrimitive 序列化以正确转义。
         val jsonPreferences =
             preferences.joinToString(",", prefix = "[", postfix = "]") { preference ->
-                """{"preference_id":${preference.preferenceId},"state":${if (preference.enabled) 1 else 0}}"""
+                """{"preference_id":${JsonPrimitive(preference.preferenceId)},"state":${if (preference.enabled) 1 else 0}}"""
             }
         val body =
             try {
