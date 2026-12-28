@@ -980,7 +980,58 @@ class DefaultVpsControlRepositoryTest {
         }
 
     @Test
+    fun `fetchSnapshots 兼容以 fileName 为键的对象形态`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    // 与 backup/list 同源的潜在形态：外层键即快照文件名
+                    snapshotListResponse =
+                        """
+                        {
+                          "error": 0,
+                          "snapshots": {
+                            "snap-1.tar.gz": {"os": "debian-12", "size": 1024, "sticky": 1},
+                            "snap-2.tar.gz": {"os": "ubuntu-24.04", "size": 2048, "sticky": 0}
+                          }
+                        }
+                        """.trimIndent()
+                }
+            val snapshots = repository(api = api).fetchSnapshots(instanceId = 1)
+            assertEquals(2, snapshots.size)
+            assertEquals("snap-1.tar.gz", snapshots[0].fileName)
+            assertTrue(snapshots[0].sticky)
+            assertEquals("snap-2.tar.gz", snapshots[1].fileName)
+            assertFalse(snapshots[1].sticky)
+        }
+
+    @Test
     fun `fetchBackups 映射字段并过滤无 backupToken 的条目`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    // 线上核实（2026-12）：backups 为以 backupToken 为键的对象，条目内无 token 字段
+                    backupListResponse =
+                        """
+                        {
+                          "error": 0,
+                          "backups": {
+                            "tok-1": {"size": 1073741824, "os": "debian-12", "timestamp": 1767139200},
+                            "tok-2": {"size": 2147483648, "os": "ubuntu-24.04", "timestamp": 1767744000}
+                          }
+                        }
+                        """.trimIndent()
+                }
+            val backups = repository(api = api).fetchBackups(instanceId = 1)
+            assertEquals(1, api.backupListCalls)
+            assertEquals(2, backups.size)
+            assertEquals("tok-1", backups[0].backupToken)
+            assertEquals(1_073_741_824L, backups[0].sizeBytes)
+            assertEquals(1_767_139_200L, backups[0].timestampEpochSeconds)
+            assertEquals("tok-2", backups[1].backupToken)
+        }
+
+    @Test
+    fun `fetchBackups 兼容数组形态并过滤无标识条目`() =
         runTest {
             val api =
                 FakeKiwiVmApi().apply {
@@ -996,11 +1047,8 @@ class DefaultVpsControlRepositoryTest {
                         """.trimIndent()
                 }
             val backups = repository(api = api).fetchBackups(instanceId = 1)
-            assertEquals(1, api.backupListCalls)
             assertEquals(1, backups.size)
             assertEquals("tok-1", backups[0].backupToken)
-            assertEquals(1_073_741_824L, backups[0].sizeBytes)
-            assertEquals(1_767_139_200L, backups[0].timestampEpochSeconds)
         }
 
     @Test
@@ -1054,7 +1102,55 @@ class DefaultVpsControlRepositoryTest {
     }
 
     @Test
-    fun `fetchNotificationPreferences 归一候选键并过滤无 preference_id 的条目`() =
+    fun `fetchNotificationPreferences 解析线上嵌套对象形态`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    // 线上核实（2026-12）的真实响应结构
+                    notificationPreferencesResponse =
+                        """
+                        {
+                          "error": 0,
+                          "notificationEmail": "demo@example.com",
+                          "email_preferences": {
+                            "Bandwidth Alerts": {
+                              "bandwidth-usage-alert-40": {
+                                "friendly_description": "Bandwidth usage alert at 40% threshold",
+                                "is_enabled": 1,
+                                "changed_timestamp": 1778378650,
+                                "s_value": ""
+                              }
+                            },
+                            "Security Notifications": {
+                              "security-2fa-disabled": {
+                                "friendly_description": "Two-factor authentication disabled",
+                                "is_enabled": 0,
+                                "changed_timestamp": 0,
+                                "s_value": ""
+                              }
+                            }
+                          }
+                        }
+                        """.trimIndent()
+                }
+            val prefs = repository(api = api).fetchNotificationPreferences(instanceId = 1)
+            assertEquals(1, api.getNotificationPreferencesCalls)
+            assertEquals("demo@example.com", prefs.notificationEmail)
+            assertEquals(2, prefs.preferences.size)
+            // 外层键为分类，内层键为偏好 ID；friendly_description 归一为名称，is_enabled 归一为状态
+            val first = prefs.preferences[0]
+            assertEquals("bandwidth-usage-alert-40", first.preferenceId)
+            assertEquals("Bandwidth Alerts", first.category)
+            assertEquals("Bandwidth usage alert at 40% threshold", first.name)
+            assertTrue(first.enabled)
+            val second = prefs.preferences[1]
+            assertEquals("security-2fa-disabled", second.preferenceId)
+            assertEquals("Security Notifications", second.category)
+            assertFalse(second.enabled)
+        }
+
+    @Test
+    fun `fetchNotificationPreferences 兼容旧扁平数组形态并过滤无 ID 条目`() =
         runTest {
             val api =
                 FakeKiwiVmApi().apply {
@@ -1072,12 +1168,13 @@ class DefaultVpsControlRepositoryTest {
                         """.trimIndent()
                 }
             val prefs = repository(api = api).fetchNotificationPreferences(instanceId = 1)
-            assertEquals(1, api.getNotificationPreferencesCalls)
             assertEquals("demo@example.com", prefs.notificationEmail)
             assertEquals(2, prefs.preferences.size)
+            // 数字 preference_id 归一为字符串；候选键 name / friendly_description、state / enabled 归一
+            assertEquals("0", prefs.preferences[0].preferenceId)
+            assertNull(prefs.preferences[0].category)
             assertEquals("OS 重装完成通知", prefs.preferences[0].name)
             assertTrue(prefs.preferences[0].enabled)
-            // friendly_description 候选键归一为名称；enabled 候选键归一为状态
             assertEquals("快照通知", prefs.preferences[1].name)
             assertFalse(prefs.preferences[1].enabled)
         }
@@ -1090,13 +1187,14 @@ class DefaultVpsControlRepositoryTest {
                 instanceId = 1,
                 preferences =
                     listOf(
-                        NotificationPreference(preferenceId = 0, enabled = true),
-                        NotificationPreference(preferenceId = 1, enabled = false),
+                        NotificationPreference(preferenceId = "bandwidth-usage-alert-40", enabled = true),
+                        NotificationPreference(preferenceId = "security-2fa-disabled", enabled = false),
                     ),
             )
             assertEquals(1, api.setNotificationPreferencesCalls)
+            // 线上核实的偏好 ID 为字符串键，提交时带引号
             assertEquals(
-                """[{"preference_id":0,"state":1},{"preference_id":1,"state":0}]""",
+                """[{"preference_id":"bandwidth-usage-alert-40","state":1},{"preference_id":"security-2fa-disabled","state":0}]""",
                 api.lastJsonPreferences,
             )
         }
@@ -1111,7 +1209,7 @@ class DefaultVpsControlRepositoryTest {
             runAndCatch {
                 repository(api = api).setNotificationPreferences(
                     instanceId = 1,
-                    preferences = listOf(NotificationPreference(preferenceId = 0)),
+                    preferences = listOf(NotificationPreference(preferenceId = "0")),
                 )
             }
         assertTrue(e is KiwiVmException)

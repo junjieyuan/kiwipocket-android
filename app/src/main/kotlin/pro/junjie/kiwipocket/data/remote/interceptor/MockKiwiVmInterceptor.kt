@@ -263,17 +263,53 @@ class MockKiwiVmInterceptor @Inject constructor(
         }
         """.trimIndent()
 
-    /** getNotificationPreferences 演示响应：使用 name / state 键（与 mapper 候选键兼容）。 */
+    /**
+     * getNotificationPreferences 演示响应：线上核实的嵌套对象形态
+     * （分类 → 偏好 ID 键 → {friendly_description, is_enabled, ...}）。
+     */
     private fun notificationPreferencesJson(): String =
         """
         {
           "error": 0,
           "notificationEmail": "demo@example.com",
-          "email_preferences": [
-            {"preference_id": 0, "name": "OS 重装完成通知", "state": 1},
-            {"preference_id": 1, "name": "快照创建完成通知", "state": 1},
-            {"preference_id": 2, "name": "账户安全通知", "state": 0}
-          ]
+          "email_preferences": {
+            "Bandwidth Alerts": {
+              "bandwidth-usage-alert-80": {
+                "friendly_description": "Bandwidth usage alert at 80% threshold",
+                "is_enabled": 1,
+                "changed_timestamp": 1778378650,
+                "s_value": ""
+              },
+              "bandwidth-usage-alert-100": {
+                "friendly_description": "Bandwidth usage alert at 100% threshold",
+                "is_enabled": 1,
+                "changed_timestamp": 0,
+                "s_value": ""
+              }
+            },
+            "Security Notifications": {
+              "security-successful-login": {
+                "friendly_description": "Successful login to KiwiVM",
+                "is_enabled": 1,
+                "changed_timestamp": 1778378650,
+                "s_value": ""
+              },
+              "security-2fa-disabled": {
+                "friendly_description": "Two-factor authentication disabled",
+                "is_enabled": 0,
+                "changed_timestamp": 0,
+                "s_value": ""
+              }
+            },
+            "System Notifications": {
+              "kiwivm-os-reload-completed": {
+                "friendly_description": "OS reinstall completed",
+                "is_enabled": 1,
+                "changed_timestamp": 0,
+                "s_value": ""
+              }
+            }
+          }
         }
         """.trimIndent()
 
@@ -293,20 +329,25 @@ class MockKiwiVmInterceptor @Inject constructor(
         }
         """.trimIndent()
 
-    /** backup/list 演示响应。 */
+    /** backup/list 演示响应：线上核实的以 backupToken 为键的对象形态。 */
     private fun backupListJson(): String =
         """
         {
           "error": 0,
-          "backups": [
-            {
-              "backupToken": "mock-backup-token-1",
+          "backups": {
+            "mock-backup-token-1": {
               "size": 1073741824,
               "os": "debian-12",
               "md5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
               "timestamp": 1767139200
+            },
+            "mock-backup-token-2": {
+              "size": 2147483648,
+              "os": "ubuntu-24.04",
+              "md5": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "timestamp": 1767744000
             }
-          ]
+          }
         }
         """.trimIndent()
 

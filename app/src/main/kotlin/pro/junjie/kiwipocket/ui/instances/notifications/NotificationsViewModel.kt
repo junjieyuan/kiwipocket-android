@@ -53,8 +53,10 @@ class NotificationsViewModel @Inject constructor(
     /**
      * 切换指定偏好的开关状态：本地先乐观更新，再提交完整偏好列表；
      * 提交失败时回滚并展示错误。
+     *
+     * @param preferenceId 偏好 ID（线上为字符串键，如 bandwidth-usage-alert-40）。
      */
-    fun togglePreference(preferenceId: Int, enabled: Boolean) {
+    fun togglePreference(preferenceId: String, enabled: Boolean) {
         if (instanceId == 0L || _uiState.value.isSaving) return
         val previous = _uiState.value.preferences
         if (previous.none { it.preferenceId == preferenceId && it.enabled != enabled }) return

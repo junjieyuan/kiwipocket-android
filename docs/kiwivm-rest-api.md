@@ -122,14 +122,47 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | 调用 | 参数 | 说明 |
 |---|---|---|
 | `snapshot/create` | `description`（可选） | 创建快照；返回 `notificationEmail`（完成后通知） |
-| `snapshot/list` | 无 | `snapshots` 数组（`fileName` / `os` / `description` / `size` / `md5` / `sticky` / `purgesIn` / `downloadLink` / `downloadLinkSSL`） |
+| `snapshot/list` | 无 | `snapshots` 容器（`fileName` / `os` / `description` / `size` / `md5` / `sticky` / `purgesIn` / `downloadLink` / `downloadLinkSSL`）；容器形态见下方说明 |
 | `snapshot/delete` | `snapshot` | 按 `fileName` 删除 |
 | `snapshot/restore` | `snapshot` | 按 `fileName` 恢复（**覆盖全部数据**） |
 | `snapshot/toggleSticky` | `snapshot`, `sticky` | `sticky=1` 设置 / `0` 取消（sticky 快照永不清理） |
 | `snapshot/export` | `snapshot` | 生成用于跨实例传输的 token |
 | `snapshot/import` | `sourceVeid`, `sourceToken` | 从另一实例导入快照（需先 export 获得 token） |
-| `backup/list` | 无 | `backups` 数组（`backupToken` / `size` / `os` / `md5` / `timestamp`） |
+| `backup/list` | 无 | `backups` 容器（`size` / `os` / `md5` / `timestamp`），**以 backupToken 为键的对象**（经线上核实） |
 | `backup/copyToSnapshot` | `backupToken` | 将自动备份转为可恢复快照 |
+
+### snapshots / backups 容器形态（经线上核实，2026-12）
+
+`backup/list` 的 `backups` 实际为**以 backupToken 为键的对象**，而非早期文档描述的数组：
+
+```json
+{
+  "error": 0,
+  "backups": {
+    "0123456789abcdef0123456789abcdef01": {
+      "size": 2006394880,
+      "os": "almalinux-10-x86_64",
+      "md5": "0000000000000000000000000000abcd",
+      "timestamp": 1798316465
+    }
+  }
+}
+```
+
+`snapshot/list` 空列表时返回 `"snapshots": []`；非空形态未能在本实例核实（无快照）。
+第三方 Go SDK（strahe/bwh）将其定义为数组（条目内含 `fileName` 字段），与早期文档一致；
+但因 `backups` 为键值对象，不排除服务端版本差异，本项目 mapper 对两种容器形态
+（数组 / 对象键值）均做归一解析，对象形态下条目缺少 `fileName` / `backupToken` 字段时
+用外层键补齐。
+
+### 待核实事项（需实例上存在快照后验证）
+
+- **`purgesIn` 单位疑云**：本项目按「天」解析并展示（`snapshot_purges_in_format`：
+  「%1$s 天后自动清理」）；但第三方 Go SDK（strahe/bwh）注释称其为**秒**
+  （"Seconds until snapshot is purged"）。两者矛盾，未能在无快照实例上实测。
+  若后续实测确认为秒，需同步修改 `Snapshot.purgesInDays` 语义与 UI 展示。
+- **`uncompressed` 字段未映射**：快照条目含未压缩大小字段（SDK 有映射），
+  本项目 DTO 未解析（无 UI 用途，不影响功能）。
 
 ## 网络（IPv6 / 私有网络 / rDNS）
 
@@ -216,8 +249,35 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 
 | 调用 | 参数 | 说明 |
 |---|---|---|
-| `kiwivm/getNotificationPreferences` | 无 | `email_preferences`（各项通知及状态）、`notificationEmail` |
-| `kiwivm/setNotificationPreferences` | `json_notification_preferences` | JSON 数组（`preference_id: 0/1`）；返回提交 / 实际变更项及 `friendly_descriptions` |
+| `kiwivm/getNotificationPreferences` | 无 | `email_preferences`（**分类嵌套对象**，见下方结构）、`notificationEmail` |
+| `kiwivm/setNotificationPreferences` | `json_notification_preferences` | JSON 数组（`preference_id` 为字符串键、`state` 为 0/1）；返回提交 / 实际变更项及 `friendly_descriptions` |
+
+### getNotificationPreferences 响应结构（经线上核实，2026-12）
+
+```json
+{
+  "error": 0,
+  "notificationEmail": "user@example.com",
+  "email_preferences": {
+    "Bandwidth Alerts": {
+      "bandwidth-usage-alert-40": {
+        "friendly_description": "Bandwidth usage alert at 40% threshold",
+        "is_enabled": 1,
+        "changed_timestamp": 1778378650,
+        "s_value": ""
+      }
+    },
+    "Security Notifications": { "security-successful-login": { "...": "..." } },
+    "System Notifications": { "kiwivm-os-reload-completed": { "...": "..." } },
+    "Miscellaneous": { "ip-replaced": { "...": "..." } }
+  }
+}
+```
+
+- 外层键为分类（Bandwidth Alerts / Security Notifications / System Notifications / Miscellaneous），
+  内层键为偏好 ID（字符串，如 `bandwidth-usage-alert-40`，setNotificationPreferences 时回传）。
+- 状态键为 `is_enabled`（0/1）；`s_value` / `changed_timestamp` 当前无 UI 用途，未映射。
+- 早期文档 / 其他实现报告的扁平数组形态（`preference_id` / `name` / `state` 等）mapper 仍兼容。
 
 ## 基础 Shell（构建网页终端用，本项目未使用）
 
