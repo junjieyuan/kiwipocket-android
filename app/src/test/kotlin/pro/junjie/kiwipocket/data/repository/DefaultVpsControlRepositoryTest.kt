@@ -953,13 +953,15 @@ class DefaultVpsControlRepositoryTest {
         runTest {
             val api =
                 FakeKiwiVmApi().apply {
+                    // 线上实测形态（2026-12-28）：sticky 布尔、purgesIn 秒、
+                    // description base64、size 字符串、含 uncompressed
                     snapshotListResponse =
                         """
                         {
                           "error": 0,
                           "snapshots": [
-                            {"fileName": "snap-1.tar.gz", "os": "debian-12", "description": "before reinstall",
-                             "size": 3221225472, "sticky": 0, "purgesIn": 6,
+                            {"fileName": "snap-1.tar.gz", "os": "debian-12", "description": "6YeN6KOF5YmN5aSH5Lu9",
+                             "size": "3221225472", "uncompressed": 21474836480, "sticky": false, "purgesIn": 604800,
                              "downloadLinkSSL": "https://example.invalid/snap-1.tar.gz"},
                             {"fileName": "", "os": "debian-12"},
                             {"os": "debian-12"}
@@ -973,10 +975,47 @@ class DefaultVpsControlRepositoryTest {
             val snapshot = snapshots[0]
             assertEquals("snap-1.tar.gz", snapshot.fileName)
             assertEquals("debian-12", snapshot.os)
+            assertEquals("重装前备份", snapshot.description)
             assertEquals(3_221_225_472L, snapshot.sizeBytes)
+            assertEquals(21_474_836_480L, snapshot.uncompressedBytes)
             assertFalse(snapshot.sticky)
-            assertEquals(6, snapshot.purgesInDays)
+            // 604800 秒 = 7 天
+            assertEquals(7, snapshot.purgesInDays)
             assertEquals("https://example.invalid/snap-1.tar.gz", snapshot.downloadLinkSsl)
+        }
+
+    @Test
+    fun `fetchSnapshots purgesIn 秒换算、sticky 兼容与 description 解码回退`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    snapshotListResponse =
+                        """
+                        {
+                          "error": 0,
+                          "snapshots": [
+                            {"fileName": "snap-a.tar.gz", "sticky": 1, "purgesIn": 86401},
+                            {"fileName": "snap-b.tar.gz", "sticky": true},
+                            {"fileName": "snap-c.tar.gz", "sticky": false, "purgesIn": -5, "description": "hello"},
+                            {"fileName": "snap-d.tar.gz", "description": "test"}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val snapshots = repository(api = api).fetchSnapshots(instanceId = 1)
+            assertEquals(4, snapshots.size)
+            // 0/1 形态兼容为 sticky；86401 秒向上取整为 2 天
+            assertTrue(snapshots[0].sticky)
+            assertEquals(2, snapshots[0].purgesInDays)
+            // 布尔形态
+            assertTrue(snapshots[1].sticky)
+            assertNull(snapshots[1].purgesInDays)
+            // 负数 clamp 为 0；非 base64 字符集（含空格且长度非 4 倍数）回退原文
+            assertFalse(snapshots[2].sticky)
+            assertEquals(0, snapshots[2].purgesInDays)
+            assertEquals("hello", snapshots[2].description)
+            // 形似 base64 但解码结果非合法 UTF-8，回退原文
+            assertEquals("test", snapshots[3].description)
         }
 
     @Test
@@ -984,7 +1023,8 @@ class DefaultVpsControlRepositoryTest {
         runTest {
             val api =
                 FakeKiwiVmApi().apply {
-                    // 与 backup/list 同源的潜在形态：外层键即快照文件名
+                    // 线上实测 snapshot/list 非空形态为数组（2026-12-28），
+                    // 对象形态作为防御性兼容保留
                     snapshotListResponse =
                         """
                         {

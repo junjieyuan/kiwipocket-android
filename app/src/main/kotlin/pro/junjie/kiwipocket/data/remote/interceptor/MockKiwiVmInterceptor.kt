@@ -235,7 +235,12 @@ class MockKiwiVmInterceptor @Inject constructor(
     private fun rateLimitStatusJson(): String =
         """{"error": 0, "remaining_points_15min": 90, "remaining_points_24h": 850}"""
 
-    /** snapshot/list 演示响应：1 个普通快照 + 1 个 sticky 快照。 */
+    /**
+     * snapshot/list 演示响应：1 个普通快照 + 1 个 sticky 快照。
+     *
+     * 按线上实测形态（2026-12-28）：sticky 为布尔、purgesIn 单位为秒、
+     * description 为 base64、size 为字符串、含 uncompressed 字段。
+     */
     private fun snapshotListJson(): String =
         """
         {
@@ -244,20 +249,21 @@ class MockKiwiVmInterceptor @Inject constructor(
             {
               "fileName": "snapshot-2026-01-01_12-00-00.tar.gz",
               "os": "debian-12",
-              "description": "重装前备份",
-              "size": 3221225472,
+              "description": "6YeN6KOF5YmN5aSH5Lu9",
+              "size": "3221225472",
               "md5": "0123456789abcdef0123456789abcdef",
-              "sticky": 0,
-              "purgesIn": 6,
+              "sticky": false,
+              "uncompressed": 21474836480,
+              "purgesIn": 518400,
               "downloadLink": "http://example.invalid/snapshot.tar.gz",
               "downloadLinkSSL": "https://example.invalid/snapshot.tar.gz"
             },
             {
               "fileName": "snapshot-2025-12-01_08-00-00.tar.gz",
               "os": "ubuntu-24.04",
-              "size": 2147483648,
+              "size": "2147483648",
               "md5": "fedcba9876543210fedcba9876543210",
-              "sticky": 1
+              "sticky": true
             }
           ]
         }
