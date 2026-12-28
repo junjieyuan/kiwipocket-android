@@ -122,7 +122,7 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | 调用 | 参数 | 说明 |
 |---|---|---|
 | `snapshot/create` | `description`（可选） | 创建快照；返回 `notificationEmail`（完成后通知） |
-| `snapshot/list` | 无 | `snapshots` 容器（`fileName` / `os` / `description` / `size` / `md5` / `sticky` / `purgesIn` / `downloadLink` / `downloadLinkSSL`）；容器形态见下方说明 |
+| `snapshot/list` | 无 | `snapshots` 数组（`fileName` / `os` / `description`（base64） / `size`（字符串，压缩后） / `uncompressed` / `md5` / `sticky`（布尔） / `purgesIn`（秒） / `downloadLink` / `downloadLinkSSL`）；形态说明见下方 |
 | `snapshot/delete` | `snapshot` | 按 `fileName` 删除 |
 | `snapshot/restore` | `snapshot` | 按 `fileName` 恢复（**覆盖全部数据**） |
 | `snapshot/toggleSticky` | `snapshot`, `sticky` | `sticky=1` 设置 / `0` 取消（sticky 快照永不清理） |
@@ -149,20 +149,42 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 }
 ```
 
-`snapshot/list` 空列表时返回 `"snapshots": []`；非空形态未能在本实例核实（无快照）。
-第三方 Go SDK（strahe/bwh）将其定义为数组（条目内含 `fileName` 字段），与早期文档一致；
-但因 `backups` 为键值对象，不排除服务端版本差异，本项目 mapper 对两种容器形态
-（数组 / 对象键值）均做归一解析，对象形态下条目缺少 `fileName` / `backupToken` 字段时
-用外层键补齐。
+`snapshot/list` 空列表时返回 `"snapshots": []`；非空形态经实测（2026-12-28）为
+**数组**，与早期文档、第三方 Go SDK（strahe/bwh）一致。但因 `backups` 为键值对象，
+不排除服务端版本差异，本项目 mapper 对两种容器形态（数组 / 对象键值）均做归一解析，
+对象形态下条目缺少 `fileName` / `backupToken` 字段时用外层键补齐。
 
-### 待核实事项（需实例上存在快照后验证）
+### snapshot/list 字段实测结论（2026-12-28，创建真实快照后核实）
 
-- **`purgesIn` 单位疑云**：本项目按「天」解析并展示（`snapshot_purges_in_format`：
-  「%1$s 天后自动清理」）；但第三方 Go SDK（strahe/bwh）注释称其为**秒**
-  （"Seconds until snapshot is purged"）。两者矛盾，未能在无快照实例上实测。
-  若后续实测确认为秒，需同步修改 `Snapshot.purgesInDays` 语义与 UI 展示。
-- **`uncompressed` 字段未映射**：快照条目含未压缩大小字段（SDK 有映射），
-  本项目 DTO 未解析（无 UI 用途，不影响功能）。
+```json
+{
+  "error": 0,
+  "snapshots": [
+    {
+      "fileName": "snapshot-<veid>-<ts>-<date>-<hash>.tar.gz",
+      "os": "almalinux-10-x86_64",
+      "description": "<base64 编码的创建描述>",
+      "size": "2004786801",
+      "uncompressed": 21474836480,
+      "md5": "<md5>",
+      "sticky": false,
+      "purgesIn": 2591818,
+      "downloadLink": "<http>",
+      "downloadLinkSSL": "<https>"
+    }
+  ]
+}
+```
+
+- **`purgesIn` 单位为秒**（实测 2591818 ≈ 2592000 秒 = 30 天保留期倒计时，
+  与 Go SDK 注释 "Seconds until snapshot is purged" 一致）；本项目 mapper
+  向上取整换算为 `Snapshot.purgesInDays` 展示；sticky 快照无此字段。
+- **`sticky` 为布尔**（早期文档为 0/1），DTO 用 `StickySerializer` 兼容两种形态。
+- **`description` 为 base64 编码**，mapper 尝试解码（字符集 + 长度 + UTF-8 合法性
+  校验），失败回退原文。
+- **`size` 为字符串**（压缩后字节数），`uncompressed` 为未压缩字节数（实测
+  20 GiB 数据压缩后约 2 GB）；`uncompressed` 已映射入 DTO / domain，暂无 UI 用途。
+- `downloadLink` / `downloadLinkSSL` 指向实例下载服务器（HTTP 端口 8779）。
 
 ## 网络（IPv6 / 私有网络 / rDNS）
 
