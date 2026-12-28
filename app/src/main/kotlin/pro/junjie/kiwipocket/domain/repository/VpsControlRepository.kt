@@ -34,8 +34,6 @@ interface VpsControlRepository {
     /** 执行电源操作（启动 / 停止 / 重启 / 强制关机）。 */
     suspend fun performPowerAction(instanceId: Long, action: PowerAction)
 
-    // ---------- 以下为预留接口（尚未接入 UI） ----------
-
     /** 获取可用操作系统列表。 */
     suspend fun fetchAvailableOs(instanceId: Long): AvailableOsInfo
 
