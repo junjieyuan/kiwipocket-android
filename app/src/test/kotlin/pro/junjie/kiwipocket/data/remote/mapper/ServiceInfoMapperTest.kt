@@ -226,4 +226,14 @@ class ServiceInfoMapperTest {
         assertEquals(false, domain.cpuThrottled)
         assertEquals(false, domain.diskThrottled)
     }
+
+    @Test
+    fun `限流标记为空字符串时映射为 null 而非解析失败`() {
+        // 线上 getLiveServiceInfo 实测：未限流时返回空字符串而非 0，
+        // 若按 Int 解析会抛 SerializationException 导致实时数据整体获取失败。
+        val domain =
+            parse("""{"error": 0, "is_cpu_throttled": "", "is_disk_throttled": ""}""").toDomain()
+        assertNull(domain.cpuThrottled)
+        assertNull(domain.diskThrottled)
+    }
 }

@@ -1,6 +1,8 @@
 package pro.junjie.kiwipocket.data.remote.mapper
 
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
@@ -48,8 +50,9 @@ fun ServiceInfoDto.toDomain(): ServiceInfo {
             },
         // OVZ 专属字段（单位未核实，原样保留字符串，暂无 UI 用途）。
         vzQuota = vzQuota?.jsonPrimitive?.contentOrNull,
-        cpuThrottled = isCpuThrottled?.let { it != 0 },
-        diskThrottled = isDiskThrottled?.let { it != 0 },
+        // 限流标志线上形态为 1 或空字符串（未限流）：仅数字参与判断，空串/其他视为未知。
+        cpuThrottled = (isCpuThrottled as? JsonPrimitive)?.intOrNull?.let { it != 0 },
+        diskThrottled = (isDiskThrottled as? JsonPrimitive)?.intOrNull?.let { it != 0 },
     )
 }
 

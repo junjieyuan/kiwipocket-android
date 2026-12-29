@@ -41,10 +41,19 @@ data class ServiceInfoDto(
     @SerialName("policy_violation") val policyViolation: Boolean = false,
     // 以下字段仅 getLiveServiceInfo 返回（KVM 实例）。
     @SerialName("ve_status") val veStatus: String? = null,
-    /** CPU 是否被限流（0/1；KVM 每 2 小时自动重置，OVZ 同样返回）。 */
-    @SerialName("is_cpu_throttled") val isCpuThrottled: Int? = null,
-    /** 磁盘 I/O 是否被限流（0/1，仅 KVM；视持续 I/O 负载每 15–180 分钟重置）。 */
-    @SerialName("is_disk_throttled") val isDiskThrottled: Int? = null,
+    /**
+     * CPU 是否被限流（KVM 每 2 小时自动重置，OVZ 同样返回）。
+     *
+     * 线上实测：限流时为 1，未限流时为**空字符串** `""` 而非 0，
+     * 故以 [JsonElement] 原样接收，由 mapper 归一（非数字视为未知）。
+     */
+    @SerialName("is_cpu_throttled") val isCpuThrottled: JsonElement? = null,
+    /**
+     * 磁盘 I/O 是否被限流（仅 KVM；视持续 I/O 负载每 15–180 分钟重置）。
+     *
+     * 形态与 [isCpuThrottled] 相同：1 / 空字符串。
+     */
+    @SerialName("is_disk_throttled") val isDiskThrottled: JsonElement? = null,
     @SerialName("load_average") val loadAverage: String? = null, // 完整 loadavg 字符串，如 "0.11 0.10 0.14 1/203 78947"
     @SerialName("mem_available_kb") val memAvailableKb: Long? = null,
     @SerialName("ve_used_disk_space_b") val veUsedDiskSpaceB: Long? = null,
