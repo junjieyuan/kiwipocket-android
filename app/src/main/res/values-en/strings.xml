@@ -30,6 +30,12 @@
     <string name="terminal_send">Send</string>
     <string name="terminal_cd_usage">Usage: cd &lt;directory&gt;</string>
     <string name="terminal_exit_code_format">(exit code: %1$d)</string>
+    <string name="terminal_run_script">Run Script</string>
+    <string name="terminal_script_dialog_title">Run Script (Async)</string>
+    <string name="terminal_script_dialog_hint">The script runs asynchronously on the VPS and returns immediately; this API does not echo output, only a log file name</string>
+    <string name="terminal_script_label">Script</string>
+    <string name="terminal_script_submit">Submit</string>
+    <string name="terminal_script_submitted_format">Script submitted (async), log file: %1$s</string>
     <string name="terminal_no_output">(no output)</string>
     <string name="detail_notifications_subtitle">Email notification switches</string>
     <string name="detail_abuse_subtitle">Rate limits &amp; policy records</string>

@@ -16,6 +16,21 @@ data class BasicShellExecDto(
     @SerialName("message") val output: String? = null,
 )
 
+/**
+ * shellScript/exec 的响应 DTO。
+ *
+ * 脚本在 VPS 内**异步**执行，提交后立即返回；`log` 为输出日志文件名。
+ * 该接口设计上为 fire-and-forget，官方未提供输出读取途径，
+ * 故此处仅回传文件名供展示，不轮询不读取。
+ */
+@Serializable
+data class ShellScriptExecDto(
+    @SerialName("error") override val error: Int = 0,
+    @SerialName("message") override val message: String? = null,
+    /** 输出日志文件名。 */
+    @SerialName("log") val log: String? = null,
+) : KiwiVmResponse
+
 /** basicShell/cd 的响应 DTO：返回切换后的工作目录（pwd）。 */
 @Serializable
 data class BasicShellCdDto(

@@ -39,6 +39,7 @@ import pro.junjie.kiwipocket.data.remote.dto.MigrateStartDto
 import pro.junjie.kiwipocket.data.remote.dto.SetNotificationPreferencesDto
 import pro.junjie.kiwipocket.data.remote.dto.BasicShellCdDto
 import pro.junjie.kiwipocket.data.remote.dto.BasicShellExecDto
+import pro.junjie.kiwipocket.data.remote.dto.ShellScriptExecDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
@@ -531,6 +532,19 @@ class DefaultVpsControlRepository @Inject constructor(
         // 非 0 退出码原样返回由终端 UI 展示。
         val dto = decodeBody(body, BasicShellExecDto.serializer())
         return ShellExecResult(exitCode = dto.exitCode, output = dto.output)
+    }
+
+    override suspend fun shellScriptExec(instanceId: Long, script: String): String {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.shellScriptExec(veid, apiKey, script)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // fire-and-forget：脚本异步执行，仅回传日志文件名；设计上无输出读取途径。
+        val dto = parseBody(body, ShellScriptExecDto.serializer())
+        return dto.log ?: throw KiwiVmException(dto.error, "服务端未返回日志文件名")
     }
 
     override suspend fun shellCd(instanceId: Long, currentDir: String, newDir: String): String {
