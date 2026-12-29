@@ -7,10 +7,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 对敏感凭证脱敏的日志输出：把请求 / 响应中的 `api_key`、`veid`、`ssh_keys`，
- * 以及 reinstallOS / resetRootPassword 响应中的 `rootPassword` / `password`、
- * getSshKeys 响应中的 `ssh_keys_*` / `shortened_ssh_keys_*` 等敏感值替换为 `***`，
- * 防止凭证以明文形式出现在日志中（AGENTS.md 安全要求）。
+ * 对敏感凭证脱敏的日志输出：把请求 / 响应中的 `api_key`、`veid`、`ssh_keys`、
+ * `externalServerRootPassword`，以及 reinstallOS / resetRootPassword 响应中的
+ * `rootPassword` / `password`、getSshKeys 响应中的 `ssh_keys_*` / `shortened_ssh_keys_*`
+ * 等敏感值替换为 `***`，防止凭证以明文形式出现在日志中（AGENTS.md 安全要求）。
  */
 @Singleton
 class MaskingHttpLogger @Inject constructor() : HttpLoggingInterceptor.Logger {
@@ -22,10 +22,12 @@ class MaskingHttpLogger @Inject constructor() : HttpLoggingInterceptor.Logger {
     /** 脱敏逻辑（internal 以便单元测试直接验证，不经过 Android Log）。 */
     internal fun mask(message: String): String =
         JSON_SECRET_PATTERN.matcher(
-            SSH_KEYS_FIELD_PATTERN.matcher(
-                VEID_PATTERN.matcher(API_KEY_PATTERN.matcher(message).replaceAll("api_key=***"))
-                    .replaceAll("veid=***"),
-            ).replaceAll("ssh_keys=***"),
+            CLONE_PASSWORD_FIELD_PATTERN.matcher(
+                SSH_KEYS_FIELD_PATTERN.matcher(
+                    VEID_PATTERN.matcher(API_KEY_PATTERN.matcher(message).replaceAll("api_key=***"))
+                        .replaceAll("veid=***"),
+                ).replaceAll("ssh_keys=***"),
+            ).replaceAll("externalServerRootPassword=***"),
         ).replaceAll("$1\"***\"")
 
     private companion object {
@@ -35,6 +37,10 @@ class MaskingHttpLogger @Inject constructor() : HttpLoggingInterceptor.Logger {
 
         /** updateSshKeys 等请求表单中的 SSH 密钥参数。 */
         val SSH_KEYS_FIELD_PATTERN: Pattern = Pattern.compile("ssh_keys=[^&\\s\"}]+")
+
+        /** cloneFromExternalServer 请求表单中的远程服务器 root 密码参数。 */
+        val CLONE_PASSWORD_FIELD_PATTERN: Pattern =
+            Pattern.compile("externalServerRootPassword=[^&\\s\"}]+")
 
         /**
          * JSON 响应体中的敏感字段：字段名包含 rootPassword / password / sshKeys / ssh_keys

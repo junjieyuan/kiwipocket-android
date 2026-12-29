@@ -31,6 +31,8 @@
     <string name="detail_ip">Main IP</string>
     <string name="detail_veid">VEID</string>
     <string name="detail_live_error_format">Live data unavailable (%1$s); showing cached data</string>
+    <string name="detail_cpu_throttled">CPU is throttled; performance may degrade (auto-resets every 2 hours)</string>
+    <string name="detail_disk_throttled">Disk I/O is throttled; read/write performance may degrade (auto-resets based on load)</string>
     <string name="detail_resource_usage">Resource Usage</string>
     <string name="detail_data_reset_format">Next reset: %1$s</string>
     <string name="detail_load_average">Load Average</string>
@@ -265,6 +267,15 @@
     <string name="migration_submitted">Migration started; you will be notified by email when done</string>
     <string name="migration_notify_email_format">Notification email: %1$s</string>
     <string name="migration_new_ips_format">New IPs: %1$s</string>
+    <string name="clone_section_title">Clone from External Server (OVZ only)</string>
+    <string name="clone_section_hint">Overwrites all data on this instance with the remote server\'s data. This cannot be undone; use with caution</string>
+    <string name="clone_ip_label">External server IP</string>
+    <string name="clone_ssh_port_label">SSH port</string>
+    <string name="clone_password_label">root password</string>
+    <string name="clone_button">Start Clone</string>
+    <string name="clone_confirm_title">Confirm Clone</string>
+    <string name="clone_confirm_message">Cloning will overwrite all data on this instance (OS, files, and network configuration) with data from %1$s:%2$d, and cannot be undone. Continue?</string>
+    <string name="clone_submitted">Clone request submitted</string>
 
     <!-- ISO -->
     <string name="iso_title">ISO Image</string>

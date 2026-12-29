@@ -80,6 +80,21 @@ class MaskingHttpLoggerTest {
     }
 
     @Test
+    fun `cloneFromExternalServer 表单参数中的 root 密码被脱敏`() {
+        val masked =
+            logger.mask(
+                "veid=1234567&api_key=private_xyz&externalServerIP=203.0.113.200"
+                    + "&externalServerSSHport=22&externalServerRootPassword=remote-secret-pw",
+            )
+        assertEquals(
+            "veid=***&api_key=***&externalServerIP=203.0.113.200"
+                + "&externalServerSSHport=22&externalServerRootPassword=***",
+            masked,
+        )
+        assertFalse(masked.contains("remote-secret-pw"))
+    }
+
+    @Test
     fun `普通非敏感内容保持不变`() {
         val plain = """{"error":0,"vm_type":"kvm","hostname":"demo.example.com","ip_addresses":["203.0.113.1"]}"""
         assertEquals(plain, logger.mask(plain))

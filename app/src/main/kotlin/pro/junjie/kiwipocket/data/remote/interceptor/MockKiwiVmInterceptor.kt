@@ -62,6 +62,7 @@ class MockKiwiVmInterceptor @Inject constructor(
                 path.endsWith("migrate/getLocations") -> migrationLocationsJson()
                 path.endsWith("migrate/start") ->
                     """{"error":0,"message":"OK (mock)","notificationEmail":"demo@example.com","newIps":["203.0.113.50"]}"""
+                path.endsWith("cloneFromExternalServer") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("iso/mount") || path.endsWith("iso/unmount") ->
                     """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||

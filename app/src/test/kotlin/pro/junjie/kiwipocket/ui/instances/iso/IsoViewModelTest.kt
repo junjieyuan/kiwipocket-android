@@ -53,6 +53,8 @@ class IsoViewModelTest {
             writeError?.let { throw it }
         }
 
+        override suspend fun cloneFromExternalServer(instanceId: Long, ip: String, sshPort: Int, rootPassword: String) = error("unused")
+
         override suspend fun fetchSnapshots(instanceId: Long): List<Snapshot> = error("unused")
 
         override suspend fun createSnapshot(instanceId: Long, description: String?) = error("unused")

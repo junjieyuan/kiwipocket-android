@@ -19,6 +19,9 @@ package pro.junjie.kiwipocket.domain.model
  * @param maxIpv6Count 套餐允许的最大 IPv6 /64 子网数（plan_max_ipv6s）。
  * @param privateNetworkSupported 是否支持私有网络（套餐与机房位置均需支持；
  *   接口未返回相应字段时视为支持）。
+ * @param vzQuota OVZ 磁盘配额（vz_quota，仅 OVZ 实时接口返回；单位未核实，原样保留字符串）。
+ * @param cpuThrottled CPU 是否被限流（is_cpu_throttled；null = 接口未返回）。
+ * @param diskThrottled 磁盘 I/O 是否被限流（is_disk_throttled，仅 KVM；null = 接口未返回）。
  */
 data class ServiceInfo(
     val hostname: String? = null,
@@ -38,4 +41,7 @@ data class ServiceInfo(
     val diskTotalBytes: Long? = null,
     val diskUsedBytes: Long? = null,
     val status: InstanceStatus = InstanceStatus.UNKNOWN,
+    val vzQuota: String? = null,
+    val cpuThrottled: Boolean? = null,
+    val diskThrottled: Boolean? = null,
 )

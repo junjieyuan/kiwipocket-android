@@ -150,6 +150,8 @@ class InstanceDetailViewModelTest {
         override suspend fun mountIso(instanceId: Long, iso: String) = error("unused")
 
         override suspend fun unmountIso(instanceId: Long) = error("unused")
+
+        override suspend fun cloneFromExternalServer(instanceId: Long, ip: String, sshPort: Int, rootPassword: String) = error("unused")
     }
 
     @Before

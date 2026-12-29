@@ -33,6 +33,8 @@
     <string name="detail_ip">主 IP</string>
     <string name="detail_veid">VEID</string>
     <string name="detail_live_error_format">实时数据获取失败（%1$s），当前展示缓存数据</string>
+    <string name="detail_cpu_throttled">CPU 正被限流，性能可能下降（每 2 小时自动重置）</string>
+    <string name="detail_disk_throttled">磁盘 I/O 正被限流，读写性能可能下降（视负载自动重置）</string>
     <string name="detail_resource_usage">资源用量</string>
     <string name="detail_data_reset_format">下次重置：%1$s</string>
     <string name="detail_load_average">负载均值</string>
@@ -267,6 +269,15 @@
     <string name="migration_submitted">迁移已启动，完成后将邮件通知</string>
     <string name="migration_notify_email_format">通知邮箱：%1$s</string>
     <string name="migration_new_ips_format">新 IP：%1$s</string>
+    <string name="clone_section_title">从外部服务器克隆（仅 OVZ）</string>
+    <string name="clone_section_hint">用远程服务器的数据覆盖本实例的全部数据，操作不可撤销，请谨慎使用</string>
+    <string name="clone_ip_label">外部服务器 IP</string>
+    <string name="clone_ssh_port_label">SSH 端口</string>
+    <string name="clone_password_label">root 密码</string>
+    <string name="clone_button">开始克隆</string>
+    <string name="clone_confirm_title">确认克隆</string>
+    <string name="clone_confirm_message">克隆将用 %1$s:%2$d 的数据覆盖本实例的全部数据（包括系统、文件与网络配置），且无法撤销。确定继续吗？</string>
+    <string name="clone_submitted">克隆请求已提交</string>
 
     <!-- ISO 镜像 -->
     <string name="iso_title">ISO 镜像</string>

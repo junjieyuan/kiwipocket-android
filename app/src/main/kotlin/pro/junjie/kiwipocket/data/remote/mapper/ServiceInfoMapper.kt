@@ -1,5 +1,7 @@
 package pro.junjie.kiwipocket.data.remote.mapper
 
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
 import pro.junjie.kiwipocket.domain.model.LoadAverage
@@ -12,6 +14,8 @@ fun ServiceInfoDto.toDomain(): ServiceInfo {
         planRam?.let { total ->
             memAvailableKb?.let { available -> (total - available * 1024).coerceAtLeast(0) }
         }
+    // KVM 返回 ve_status，OVZ 返回 vz_status（两者互斥，取非空者）。
+    val liveStatus = veStatus ?: vzStatus
     return ServiceInfo(
         hostname = hostname,
         vmType = vmType,
@@ -32,16 +36,20 @@ fun ServiceInfoDto.toDomain(): ServiceInfo {
         memoryUsedBytes = memoryUsedBytes,
         diskTotalBytes = planDisk,
         diskUsedBytes = veUsedDiskSpaceB,
-        // 被暂停 / 存在违规时优先展示 SUSPENDED；否则按 ve_status 判断。
+        // 被暂停 / 存在违规时优先展示 SUSPENDED；否则按实时状态判断。
         // 文档取值为 Starting / Running / Stopped，线上实测为小写；大小写不敏感匹配，
         // "starting" 及非实时接口的 null 均归为 UNKNOWN。
         status =
             when {
                 suspended || policyViolation -> InstanceStatus.SUSPENDED
-                veStatus.equals("running", ignoreCase = true) -> InstanceStatus.RUNNING
-                veStatus.equals("stopped", ignoreCase = true) -> InstanceStatus.STOPPED
+                liveStatus.equals("running", ignoreCase = true) -> InstanceStatus.RUNNING
+                liveStatus.equals("stopped", ignoreCase = true) -> InstanceStatus.STOPPED
                 else -> InstanceStatus.UNKNOWN
             },
+        // OVZ 专属字段（单位未核实，原样保留字符串，暂无 UI 用途）。
+        vzQuota = vzQuota?.jsonPrimitive?.contentOrNull,
+        cpuThrottled = isCpuThrottled?.let { it != 0 },
+        diskThrottled = isDiskThrottled?.let { it != 0 },
     )
 }
 

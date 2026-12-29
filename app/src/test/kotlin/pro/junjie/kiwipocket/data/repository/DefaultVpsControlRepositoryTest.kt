@@ -119,6 +119,10 @@ class DefaultVpsControlRepositoryTest {
         var migrateGetLocationsCalls = 0
         var migrateStartCalls = 0
         var lastMigrationLocation: String? = null
+        var cloneFromExternalServerCalls = 0
+        var lastCloneIp: String? = null
+        var lastCloneSshPort: Int? = null
+        var lastCloneRootPassword: String? = null
         var isoMountCalls = 0
         var isoUnmountCalls = 0
         var lastIso: String? = null
@@ -150,6 +154,7 @@ class DefaultVpsControlRepositoryTest {
         var setNotificationPreferencesResponse: String? = """{"error":0}"""
         var migrationLocationsResponse: String? = "{}"
         var migrateStartResponse: String? = """{"error":0}"""
+        var cloneResponse: String? = """{"error":0}"""
         var actionResponse: String? = """{"error":0}"""
 
         private fun record(veid: String, apiKey: String) {
@@ -423,6 +428,21 @@ class DefaultVpsControlRepositoryTest {
             lastMigrationLocation = location
             record(veid, apiKey)
             return respond(migrateStartResponse)
+        }
+
+        override suspend fun cloneFromExternalServer(
+            veid: String,
+            apiKey: String,
+            externalServerIp: String,
+            externalServerSshPort: Int,
+            externalServerRootPassword: String,
+        ): ResponseBody {
+            cloneFromExternalServerCalls++
+            lastCloneIp = externalServerIp
+            lastCloneSshPort = externalServerSshPort
+            lastCloneRootPassword = externalServerRootPassword
+            record(veid, apiKey)
+            return respond(cloneResponse)
         }
 
         override suspend fun isoMount(veid: String, apiKey: String, iso: String): ResponseBody {
@@ -1298,6 +1318,58 @@ class DefaultVpsControlRepositoryTest {
             assertEquals("demo@example.com", result.notificationEmail)
             assertEquals(listOf("203.0.113.50"), result.newIps)
         }
+
+    @Test
+    fun `fetchServiceInfo live 模式映射 OVZ 字段与限流标记`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    liveServiceInfoResponse =
+                        """{"error":0,"vm_type":"ovz","vz_status":"Running","vz_quota":"20",
+                           "is_cpu_throttled":1,"is_disk_throttled":0}"""
+                }
+            val info = repository(api = api).fetchServiceInfo(instanceId = 1, live = true)
+            // vz_status 大小写不敏感地驱动状态判定（与 KVM 的 ve_status 互斥）
+            assertEquals(InstanceStatus.RUNNING, info.status)
+            assertEquals("20", info.vzQuota)
+            assertEquals(true, info.cpuThrottled)
+            assertEquals(false, info.diskThrottled)
+        }
+
+    @Test
+    fun `cloneFromExternalServer 透传参数并校验错误码`() =
+        runTest {
+            val api = FakeKiwiVmApi()
+            repository(api = api).cloneFromExternalServer(
+                instanceId = 1,
+                ip = "203.0.113.200",
+                sshPort = 2222,
+                rootPassword = "remote-secret-pw",
+            )
+            assertEquals(1, api.cloneFromExternalServerCalls)
+            assertEquals("203.0.113.200", api.lastCloneIp)
+            assertEquals(2222, api.lastCloneSshPort)
+            assertEquals("remote-secret-pw", api.lastCloneRootPassword)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("private_testkey", api.lastApiKey)
+        }
+
+    @Test
+    fun `cloneFromExternalServer 服务端报错时抛出异常`() {
+        val api =
+            FakeKiwiVmApi().apply { cloneResponse = """{"error":300,"message":"OVZ only"}""" }
+        val (_, e) =
+            runAndCatch {
+                repository(api = api).cloneFromExternalServer(
+                    instanceId = 1,
+                    ip = "203.0.113.200",
+                    sshPort = 22,
+                    rootPassword = "pw",
+                )
+            }
+        assertTrue(e is KiwiVmException)
+        assertEquals(300, (e as KiwiVmException).errorCode)
+    }
 
     @Test
     fun `isoMount 与 isoUnmount 透传参数`() =

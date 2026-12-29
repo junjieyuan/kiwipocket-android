@@ -662,6 +662,20 @@ private fun ResourceUsageCard(
             )
         }
 
+        // 宿主机限流提示（is_cpu_throttled / is_disk_throttled，KVM 与 OVZ 均可能返回）。
+        if (serviceInfo?.cpuThrottled == true) {
+            BannerCard(
+                message = stringResource(R.string.detail_cpu_throttled),
+                tone = BannerTone.WARNING,
+            )
+        }
+        if (serviceInfo?.diskThrottled == true) {
+            BannerCard(
+                message = stringResource(R.string.detail_disk_throttled),
+                tone = BannerTone.WARNING,
+            )
+        }
+
         liveError?.let {
             BannerCard(
                 message = stringResource(R.string.detail_live_error_format, it),

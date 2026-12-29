@@ -187,4 +187,43 @@ class ServiceInfoMapperTest {
         assertEquals(257, dto.error)
         assertEquals("You must shutdown before...", dto.message)
     }
+
+    @Test
+    fun `OVZ 实时响应映射 vz_status 与限流标记`() {
+        val domain =
+            """
+            {
+              "error": 0,
+              "vm_type": "ovz",
+              "hostname": "demo.example.com",
+              "vz_status": "Running",
+              "vz_quota": "20",
+              "is_cpu_throttled": 1,
+              "ssh_port": 22
+            }
+            """
+                .trimIndent()
+                .let(::parse)
+                .toDomain()
+        // vz_status 大小写不敏感驱动状态；无 ve_status 时同样生效
+        assertEquals(InstanceStatus.RUNNING, domain.status)
+        assertEquals("20", domain.vzQuota)
+        assertEquals(true, domain.cpuThrottled)
+        // 未返回 is_disk_throttled 时保持 null
+        assertNull(domain.diskThrottled)
+    }
+
+    @Test
+    fun `vz_quota 为数值形态时归一为字符串`() {
+        val domain = parse("""{"error": 0, "vz_quota": 20}""").toDomain()
+        assertEquals("20", domain.vzQuota)
+    }
+
+    @Test
+    fun `限流标记 0 映射为 false`() {
+        val domain =
+            parse("""{"error": 0, "is_cpu_throttled": 0, "is_disk_throttled": 0}""").toDomain()
+        assertEquals(false, domain.cpuThrottled)
+        assertEquals(false, domain.diskThrottled)
+    }
 }

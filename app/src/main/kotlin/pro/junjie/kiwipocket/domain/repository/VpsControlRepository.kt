@@ -175,6 +175,15 @@ interface VpsControlRepository {
      */
     suspend fun startMigration(instanceId: Long, location: String): MigrationResult
 
+    /**
+     * 从远程服务器克隆到本实例（**仅 OVZ**；**本实例全部数据会被覆盖**，不可撤销）。
+     *
+     * @param ip 远程服务器 IP。
+     * @param sshPort 远程服务器 SSH 端口。
+     * @param rootPassword 远程服务器 root 密码（敏感凭证：仅经表单字段提交并脱敏记日志，不持久化）。
+     */
+    suspend fun cloneFromExternalServer(instanceId: Long, ip: String, sshPort: Int, rootPassword: String)
+
     // ---------- 以下为 ISO 镜像接口 ----------
 
     /**
