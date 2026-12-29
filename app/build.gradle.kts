@@ -24,8 +24,8 @@ android {
     applicationId = "pro.junjie.kiwipocket"
     minSdk = 24
     targetSdk = 37
-    versionCode = 15
-    versionName = "1.10.2"
+    versionCode = 16
+    versionName = "1.10.3"
   }
 
   signingConfigs {
