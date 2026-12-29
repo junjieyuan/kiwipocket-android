@@ -23,9 +23,9 @@ data class UsageStatPoint(
  * 单条审计日志（对应 KiwiVM getAuditLog）。
  *
  * @param timestampEpochSeconds 事件时间（UNIX 秒）。
- * @param type 事件类型（如 power / reinstall）。
- * @param ip 关联的 IP 地址。
- * @param description 事件描述（服务端 details / description 字段的归一值）。
+ * @param type 事件类型（线上为数字码字符串，如 "111"；早期实现为 power / reinstall 等）。
+ * @param ip 关联的 IP 地址（线上 requestor_ipv4 整数归一为点分十进制；系统操作为 null）。
+ * @param description 事件描述（服务端 summary / details / description 字段的归一值）。
  */
 data class AuditLogEntry(
     val timestampEpochSeconds: Long? = null,

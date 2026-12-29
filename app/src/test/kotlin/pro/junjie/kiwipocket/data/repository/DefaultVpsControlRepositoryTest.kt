@@ -826,6 +826,32 @@ class DefaultVpsControlRepositoryTest {
         }
 
     @Test
+    fun `fetchAuditLog 解析线上 log_entries 形态并归一 requestor_ipv4 与 summary`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    auditLogResponse =
+                        """
+                        {
+                          "error": 0,
+                          "log_entries": [
+                            {"timestamp": 1798542130, "requestor_ipv4": 3405803786, "type": 33, "summary": "Control panel: successful login"},
+                            {"timestamp": 1798542000, "requestor_ipv4": 0, "type": 2, "summary": "System action"}
+                          ]
+                        }
+                        """.trimIndent()
+                }
+            val entries = repository(api = api).fetchAuditLog(instanceId = 1)
+            assertEquals(2, entries.size)
+            // type 数字码归一为字符串；requestor_ipv4 整数转点分十进制
+            assertEquals("33", entries[0].type)
+            assertEquals("203.0.113.10", entries[0].ip)
+            assertEquals("Control panel: successful login", entries[0].description)
+            // requestor_ipv4=0（系统操作）归一为 null
+            assertEquals(null, entries[1].ip)
+        }
+
+    @Test
     fun `fetchAuditLog 兼容 audit_log 键`() =
         runTest {
             val api =

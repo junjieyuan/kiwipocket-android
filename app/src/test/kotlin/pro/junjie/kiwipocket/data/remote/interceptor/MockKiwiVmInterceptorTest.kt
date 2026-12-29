@@ -10,6 +10,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pro.junjie.kiwipocket.data.remote.dto.AuditLogDto
@@ -206,8 +207,13 @@ class MockKiwiVmInterceptorTest {
         assertEquals(0, dto.error)
         val entries = dto.toDomain()
         assertEquals(3, entries.size)
-        assertEquals("power", entries[0].type)
+        // 线上形态：type 为数字码归一为字符串，requestor_ipv4 转点分十进制，
+        // requestor_ipv4=0（系统操作）归一为 null
+        assertEquals("111", entries[0].type)
+        assertEquals("198.51.100.100", entries[0].ip)
         assertNotNull(entries[0].description)
+        assertNull(entries[1].ip)
+        assertEquals("API: instance restarted via KiwiVM", entries[1].description)
     }
 
     @Test

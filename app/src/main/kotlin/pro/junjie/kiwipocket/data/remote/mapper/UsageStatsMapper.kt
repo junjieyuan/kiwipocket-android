@@ -28,10 +28,12 @@ private fun RawUsageStatDto.toDomainOrNull(): UsageStatPoint? {
 /**
  * 将审计日志 DTO 映射为领域模型。
  *
- * 数组键名兼容 `log` / `audit_log`；描述字段兼容 `details` / `description`。
+ * 数组键名兼容 `log_entries`（线上实测）/ `log` / `audit_log`（取首个非空者）；
+ * IP 兼容 `ip`（字符串）/ `requestor_ipv4`（uint32 整数）；
+ * 描述字段兼容 `details` / `description` / `summary`（线上实测）。
  */
 fun AuditLogDto.toDomain(): List<AuditLogEntry> {
-    val entries = log.ifEmpty { auditLog }
+    val entries = log.ifEmpty { auditLog.ifEmpty { logEntries } }
     return entries.map { it.toDomain() }
 }
 
@@ -39,6 +41,15 @@ private fun AuditLogEntryDto.toDomain(): AuditLogEntry =
     AuditLogEntry(
         timestampEpochSeconds = timestamp,
         type = type,
-        ip = ip,
-        description = details ?: description,
+        // 线上实测 IP 为 requestor_ipv4（uint32 整数）；0 为系统操作，视为无关联 IP。
+        ip = ip ?: requestorIpv4?.toIpv4OrNull(),
+        description = details ?: description ?: summary,
     )
+
+/** uint32 整数转点分十进制 IPv4；0（系统操作）与超出 uint32 范围的值视为无效。 */
+private fun Long.toIpv4OrNull(): String? {
+    if (this <= 0 || this > 0xFFFF_FFFFL) return null
+    return (0..3).joinToString(".") { octet ->
+        ((this shr (8 * (3 - octet))) and 0xFF).toString()
+    }
+}
