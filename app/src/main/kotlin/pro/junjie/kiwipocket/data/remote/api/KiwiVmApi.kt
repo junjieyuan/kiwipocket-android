@@ -391,6 +391,22 @@ interface KiwiVmApi {
         @Field("location") location: String,
     ): ResponseBody
 
+    /**
+     * 从远程服务器克隆到本实例（**仅 OVZ**；**本实例全部数据会被覆盖**，调用前需用户明确确认）。
+     *
+     * [externalServerRootPassword] 为敏感凭证：仅经表单字段提交并由 MaskingHttpLogger 脱敏，
+     * 不写入日志、不持久化。
+     */
+    @FormUrlEncoded
+    @POST("v1/cloneFromExternalServer")
+    suspend fun cloneFromExternalServer(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("externalServerIP") externalServerIp: String,
+        @Field("externalServerSSHport") externalServerSshPort: Int,
+        @Field("externalServerRootPassword") externalServerRootPassword: String,
+    ): ResponseBody
+
     // ---------- 以下为 ISO 镜像接口 ----------
 
     /**

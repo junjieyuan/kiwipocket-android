@@ -2,6 +2,7 @@ package pro.junjie.kiwipocket.data.remote.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * KiwiVM 服务信息端点（getServiceInfo / getLiveServiceInfo）的响应 DTO。
@@ -40,10 +41,19 @@ data class ServiceInfoDto(
     @SerialName("policy_violation") val policyViolation: Boolean = false,
     // 以下字段仅 getLiveServiceInfo 返回（KVM 实例）。
     @SerialName("ve_status") val veStatus: String? = null,
+    /** CPU 是否被限流（0/1；KVM 每 2 小时自动重置，OVZ 同样返回）。 */
+    @SerialName("is_cpu_throttled") val isCpuThrottled: Int? = null,
+    /** 磁盘 I/O 是否被限流（0/1，仅 KVM；视持续 I/O 负载每 15–180 分钟重置）。 */
+    @SerialName("is_disk_throttled") val isDiskThrottled: Int? = null,
     @SerialName("load_average") val loadAverage: String? = null, // 完整 loadavg 字符串，如 "0.11 0.10 0.14 1/203 78947"
     @SerialName("mem_available_kb") val memAvailableKb: Long? = null,
     @SerialName("ve_used_disk_space_b") val veUsedDiskSpaceB: Long? = null,
     @SerialName("ve_disk_quota_gb") val veDiskQuotaGb: String? = null, // 磁盘镜像实际大小（GB），线上为字符串
     @SerialName("ssh_port") val sshPort: Int? = null,
     @SerialName("live_hostname") val liveHostname: String? = null,
+    // 以下字段仅 getLiveServiceInfo 返回（OVZ 实例）。
+    /** OVZ 运行状态；与 KVM 的 ve_status 互斥，取值大小写不敏感。 */
+    @SerialName("vz_status") val vzStatus: String? = null,
+    /** OVZ 磁盘配额；服务端形态未核实，以 [JsonElement] 原样接收由 mapper 归一为字符串。 */
+    @SerialName("vz_quota") val vzQuota: JsonElement? = null,
 ) : KiwiVmResponse

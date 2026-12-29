@@ -1,5 +1,6 @@
 package pro.junjie.kiwipocket.ui.instances.migration
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -20,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +40,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -64,8 +70,10 @@ fun MigrationScreen(
     Migration(
         uiState = uiState,
         onStartMigration = viewModel::startMigration,
+        onClone = viewModel::cloneFromExternalServer,
         onRefresh = viewModel::refresh,
         onConsumeLastMigration = viewModel::consumeLastMigration,
+        onConsumeCloneSubmitted = viewModel::consumeCloneSubmitted,
         onBack = onBack,
         modifier = modifier,
     )
@@ -76,12 +84,15 @@ fun MigrationScreen(
 internal fun Migration(
     uiState: MigrationUiState,
     onStartMigration: (MigrationLocation) -> Unit,
+    onClone: (ip: String, sshPort: Int, rootPassword: String) -> Unit,
     onRefresh: () -> Unit,
     onConsumeLastMigration: () -> Unit,
+    onConsumeCloneSubmitted: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pendingLocation by remember { mutableStateOf<MigrationLocation?>(null) }
+    var pendingClone by remember { mutableStateOf<CloneRequest?>(null) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
@@ -145,6 +156,14 @@ internal fun Migration(
                             LaunchedEffect(result) { onConsumeLastMigration() }
                         }
 
+                        if (uiState.isCloneSubmitted) {
+                            BannerCard(
+                                message = stringResource(R.string.clone_submitted),
+                                tone = BannerTone.SUCCESS,
+                            )
+                            LaunchedEffect(Unit) { onConsumeCloneSubmitted() }
+                        }
+
                         uiState.errorMessage?.let {
                             BannerCard(message = it, tone = BannerTone.ERROR)
                         }
@@ -182,10 +201,52 @@ internal fun Migration(
                                 }
                             }
                         }
+
+                        // 克隆仅 OVZ 实例支持（cloneFromExternalServer），虚拟化类型未知时不展示。
+                        if (uiState.vmType == "ovz") {
+                            CloneSectionCard(
+                                isActing = uiState.isActing,
+                                onRequestClone = { pendingClone = it },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    pendingClone?.let { request ->
+        AlertDialog(
+            onDismissRequest = { pendingClone = null },
+            title = { Text(stringResource(R.string.clone_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.clone_confirm_message,
+                        request.ip,
+                        request.sshPort,
+                    ),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingClone = null
+                        onClone(request.ip, request.sshPort, request.rootPassword)
+                    },
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                ) { Text(stringResource(R.string.action_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingClone = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     pendingLocation?.let { location ->
@@ -214,6 +275,98 @@ internal fun Migration(
                 }
             },
         )
+    }
+}
+
+/** 克隆请求参数（外部服务器 IP / SSH 端口 / root 密码）。 */
+internal data class CloneRequest(
+    val ip: String,
+    val sshPort: Int,
+    val rootPassword: String,
+)
+
+/**
+ * 「从外部服务器克隆」区（仅 OVZ 实例展示）：收集远程服务器信息，
+ * 输入合法后才允许发起；破坏性确认弹窗由外层统一处理。
+ */
+@Composable
+private fun CloneSectionCard(
+    isActing: Boolean,
+    onRequestClone: (CloneRequest) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var ip by remember { mutableStateOf("") }
+    var sshPort by remember { mutableStateOf("22") }
+    var rootPassword by remember { mutableStateOf("") }
+    val port = sshPort.trim().toIntOrNull()
+    val isInputValid =
+        ip.isNotBlank() && port != null && port in 1..65535 && rootPassword.isNotEmpty()
+
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.clone_section_title),
+        subtitle = stringResource(R.string.clone_section_hint),
+        icon = KiwiIcons.Migration,
+        iconTint = MaterialTheme.colorScheme.error,
+        iconContainerColor = MaterialTheme.colorScheme.errorContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.28f)),
+    ) {
+        OutlinedTextField(
+            value = ip,
+            onValueChange = { ip = it },
+            label = { Text(stringResource(R.string.clone_ip_label)) },
+            singleLine = true,
+            enabled = !isActing,
+            shape = MaterialTheme.shapes.medium,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = sshPort,
+            onValueChange = { sshPort = it },
+            label = { Text(stringResource(R.string.clone_ssh_port_label)) },
+            singleLine = true,
+            enabled = !isActing,
+            shape = MaterialTheme.shapes.medium,
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next,
+                ),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = rootPassword,
+            onValueChange = { rootPassword = it },
+            label = { Text(stringResource(R.string.clone_password_label)) },
+            singleLine = true,
+            enabled = !isActing,
+            shape = MaterialTheme.shapes.medium,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = {
+                onRequestClone(
+                    CloneRequest(
+                        ip = ip.trim(),
+                        sshPort = port ?: 22,
+                        rootPassword = rootPassword,
+                    ),
+                )
+            },
+            enabled = !isActing && isInputValid,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.clone_button))
+        }
     }
 }
 
@@ -309,8 +462,10 @@ private fun MigrationPreview() {
                         ),
                 ),
             onStartMigration = {},
+            onClone = { _, _, _ -> },
             onRefresh = {},
             onConsumeLastMigration = {},
+            onConsumeCloneSubmitted = {},
             onBack = {},
         )
     }

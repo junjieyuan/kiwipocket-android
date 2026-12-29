@@ -32,6 +32,7 @@ import pro.junjie.kiwipocket.data.remote.dto.SnapshotCreateDto
 import pro.junjie.kiwipocket.data.remote.dto.SnapshotExportDto
 import pro.junjie.kiwipocket.data.remote.dto.SnapshotListDto
 import pro.junjie.kiwipocket.data.remote.dto.BackupListDto
+import pro.junjie.kiwipocket.data.remote.dto.CloneFromExternalServerDto
 import pro.junjie.kiwipocket.data.remote.dto.GetMigrationLocationsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetNotificationPreferencesDto
 import pro.junjie.kiwipocket.data.remote.dto.MigrateStartDto
@@ -479,6 +480,18 @@ class DefaultVpsControlRepository @Inject constructor(
             notificationEmail = dto.notificationEmail,
             newIps = dto.newIps,
         )
+    }
+
+    override suspend fun cloneFromExternalServer(instanceId: Long, ip: String, sshPort: Int, rootPassword: String) {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.cloneFromExternalServer(veid, apiKey, ip, sshPort, rootPassword)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // rootPassword 为敏感凭证：仅经表单字段提交，由 MaskingHttpLogger 脱敏，不记日志、不持久化。
+        parseBody(body, CloneFromExternalServerDto.serializer())
     }
 
     override suspend fun mountIso(instanceId: Long, iso: String) {

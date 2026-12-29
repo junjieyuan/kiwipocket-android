@@ -91,9 +91,15 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `swap_total_kb` / `swap_available_kb` | long | Swap 总量 / 可用量（KB） |
 | `screendump_png_base64` | string | VGA 控制台截图（base64 PNG） |
 
-### OVZ 虚拟化额外字段（本项目实例为 KVM，暂不处理）
+### OVZ 虚拟化额外字段（已接入）
 
 `vz_status`（OpenVZ beancounters 等）、`vz_quota`、`is_cpu_throttled`、`ssh_port`。
+
+- `vz_status` 与 KVM 的 `ve_status` 互斥，mapper 取非空者驱动状态判定（大小写不敏感）。
+- `vz_quota` 服务端形态未核实，DTO 以 `JsonElement` 原样接收并归一为字符串；
+  单位不明，暂无 UI 用途。
+- `is_cpu_throttled` / `is_disk_throttled`（0/1）映射为 `cpuThrottled` / `diskThrottled`，
+  详情页在限流时展示警告横幅。
 
 ## 电源与生命周期
 
@@ -325,5 +331,5 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `kiwivm/getNotificationPreferences` / `kiwivm/setNotificationPreferences` | ✅ 已接入（通知设置页；开关乐观更新，失败回滚） |
 | `migrate/getLocations` / `migrate/start` | ✅ 已接入（迁移页；启动前二次确认，descriptions/倍率兼容对象与数组形态） |
 | `iso/mount` / `iso/unmount` | ✅ 已接入（ISO 镜像页；无列表接口，镜像路径由用户输入） |
-| `cloneFromExternalServer` | ➖ 不接入（仅 OVZ，本项目实例为 KVM） |
+| `cloneFromExternalServer` | ✅ 已接入（迁移页「从外部服务器克隆」区，仅 OVZ 实例展示；启动前二次确认；root 密码仅经表单字段提交并脱敏，不持久化） |
 | 基础 Shell | ❌ 未接入（网页终端用，本项目未使用） |

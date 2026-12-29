@@ -42,8 +42,14 @@ class MigrationViewModelTest {
         val loadError: KiwiVmException? = null,
         val migrateResult: MigrationResult = MigrationResult(),
         val migrateError: KiwiVmException? = null,
+        val serviceInfo: ServiceInfo = ServiceInfo(),
+        val serviceInfoError: KiwiVmException? = null,
+        val cloneError: KiwiVmException? = null,
     ) : VpsControlRepository {
         var lastMigratedLocation: String? = null
+        var lastClonedIp: String? = null
+        var lastClonedSshPort: Int? = null
+        var lastClonedRootPassword: String? = null
 
         override suspend fun fetchMigrationLocations(instanceId: Long): MigrationInfo {
             loadError?.let { throw it }
@@ -78,7 +84,10 @@ class MigrationViewModelTest {
 
         override suspend fun setNotificationPreferences(instanceId: Long, preferences: List<NotificationPreference>) = error("unused")
 
-        override suspend fun fetchServiceInfo(instanceId: Long, live: Boolean): ServiceInfo = error("unused")
+        override suspend fun fetchServiceInfo(instanceId: Long, live: Boolean): ServiceInfo {
+            serviceInfoError?.let { throw it }
+            return serviceInfo
+        }
 
         override suspend fun performPowerAction(instanceId: Long, action: PowerAction) = error("unused")
 
@@ -123,6 +132,13 @@ class MigrationViewModelTest {
         override suspend fun mountIso(instanceId: Long, iso: String) = error("unused")
 
         override suspend fun unmountIso(instanceId: Long) = error("unused")
+
+        override suspend fun cloneFromExternalServer(instanceId: Long, ip: String, sshPort: Int, rootPassword: String) {
+            lastClonedIp = ip
+            lastClonedSshPort = sshPort
+            lastClonedRootPassword = rootPassword
+            cloneError?.let { throw it }
+        }
     }
 
     private val sampleInfo =
@@ -201,5 +217,65 @@ class MigrationViewModelTest {
             assertFalse(state.isActing)
             assertNull(state.lastMigration)
             assertEquals("migrate failed", state.errorMessage)
+        }
+
+    @Test
+    fun `bind 后尽力获取虚拟化类型并转小写`() =
+        runTest {
+            val repo =
+                FakeVpsControlRepository(
+                    info = sampleInfo,
+                    serviceInfo = ServiceInfo(vmType = "OVZ"),
+                )
+            val vm = MigrationViewModel(repo)
+            vm.bind(1)
+            assertEquals("ovz", vm.uiState.value.vmType)
+        }
+
+    @Test
+    fun `虚拟化类型获取失败不影响主流程`() =
+        runTest {
+            val repo =
+                FakeVpsControlRepository(
+                    info = sampleInfo,
+                    serviceInfoError = KiwiVmException(1, "info failed"),
+                )
+            val vm = MigrationViewModel(repo)
+            vm.bind(1)
+            val state = vm.uiState.value
+            assertFalse(state.isLoading)
+            assertEquals("USCA_2", state.migrationInfo?.currentLocation)
+            assertNull(state.vmType)
+            assertNull(state.errorMessage)
+        }
+
+    @Test
+    fun `cloneFromExternalServer 透传参数并标记提交成功`() =
+        runTest {
+            val repo = FakeVpsControlRepository(info = sampleInfo)
+            val vm = MigrationViewModel(repo)
+            vm.bind(1)
+            vm.cloneFromExternalServer("203.0.113.200", 2222, "remote-pw")
+            assertEquals("203.0.113.200", repo.lastClonedIp)
+            assertEquals(2222, repo.lastClonedSshPort)
+            assertEquals("remote-pw", repo.lastClonedRootPassword)
+            val state = vm.uiState.value
+            assertFalse(state.isActing)
+            assertTrue(state.isCloneSubmitted)
+            vm.consumeCloneSubmitted()
+            assertFalse(vm.uiState.value.isCloneSubmitted)
+        }
+
+    @Test
+    fun `cloneFromExternalServer 失败时展示错误`() =
+        runTest {
+            val repo = FakeVpsControlRepository(info = sampleInfo, cloneError = KiwiVmException(300, "OVZ only"))
+            val vm = MigrationViewModel(repo)
+            vm.bind(1)
+            vm.cloneFromExternalServer("203.0.113.200", 22, "pw")
+            val state = vm.uiState.value
+            assertFalse(state.isActing)
+            assertFalse(state.isCloneSubmitted)
+            assertEquals("OVZ only", state.errorMessage)
         }
 }

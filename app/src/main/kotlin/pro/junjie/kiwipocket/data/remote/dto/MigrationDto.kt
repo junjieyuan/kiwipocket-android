@@ -27,6 +27,13 @@ data class GetMigrationLocationsDto(
     @SerialName("dataTransferMultipliers") val dataTransferMultipliers: JsonElement? = null,
 ) : KiwiVmResponse
 
+/** cloneFromExternalServer 的响应 DTO（仅 OVZ；官方文档未列出额外返回字段）。 */
+@Serializable
+data class CloneFromExternalServerDto(
+    @SerialName("error") override val error: Int = 0,
+    @SerialName("message") override val message: String? = null,
+) : KiwiVmResponse
+
 /** migrate/start 的响应 DTO（迁移异步执行，完成后通过邮件通知）。 */
 @Serializable
 data class MigrateStartDto(
