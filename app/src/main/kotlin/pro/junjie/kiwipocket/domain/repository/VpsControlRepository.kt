@@ -208,6 +208,15 @@ interface VpsControlRepository {
     suspend fun execShellCommand(instanceId: Long, command: String): ShellExecResult
 
     /**
+     * 在 VPS 上执行 Shell 脚本（shellScript/exec，**异步**，fire-and-forget）。
+     *
+     * 提交后立即返回；该接口设计上不提供输出读取途径，仅回传日志文件名供展示。
+     *
+     * @return 输出日志文件名。
+     */
+    suspend fun shellScriptExec(instanceId: Long, script: String): String
+
+    /**
      * 切换 Shell 工作目录（basicShell/cd），返回切换后的工作目录（pwd）。
      *
      * @param currentDir 当前记录的工作目录；未知时传空串，由服务端按默认目录处理。

@@ -4,27 +4,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +51,7 @@ import pro.junjie.kiwipocket.R
 import pro.junjie.kiwipocket.ui.components.BannerCard
 import pro.junjie.kiwipocket.ui.components.BannerTone
 import pro.junjie.kiwipocket.ui.components.KiwiTopAppBar
+import pro.junjie.kiwipocket.ui.icons.KiwiIcons
 import pro.junjie.kiwipocket.ui.theme.KiwiPocketTheme
 
 /**
@@ -67,6 +72,7 @@ fun TerminalScreen(
     Terminal(
         uiState = uiState,
         onSubmit = viewModel::submit,
+        onSubmitScript = viewModel::submitScript,
         onBack = onBack,
         modifier = modifier,
     )
@@ -77,10 +83,13 @@ fun TerminalScreen(
 internal fun Terminal(
     uiState: TerminalUiState,
     onSubmit: (String) -> Unit,
+    onSubmitScript: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var command by remember { mutableStateOf("") }
+    var script by remember { mutableStateOf("") }
+    var showScriptDialog by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val listState = rememberLazyListState()
 
@@ -99,6 +108,17 @@ internal fun Terminal(
                 subtitle = uiState.currentDir?.let { stringResource(R.string.terminal_current_dir_format, it) },
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
+                actions = {
+                    IconButton(
+                        onClick = { showScriptDialog = true },
+                        enabled = !uiState.isSending,
+                    ) {
+                        Icon(
+                            imageVector = KiwiIcons.Play,
+                            contentDescription = stringResource(R.string.terminal_run_script),
+                        )
+                    }
+                },
             )
         },
     ) { innerPadding ->
@@ -172,6 +192,72 @@ internal fun Terminal(
             }
         }
     }
+
+    if (showScriptDialog) {
+        ScriptConfirmDialog(
+            script = script,
+            onScriptChange = { script = it },
+            isSending = uiState.isSending,
+            onConfirm = {
+                showScriptDialog = false
+                onSubmitScript(script)
+                script = ""
+            },
+            onDismiss = { showScriptDialog = false },
+        )
+    }
+}
+
+/**
+ * 脚本提交对话框：shellScript/exec 为异步 fire-and-forget 接口，
+ * 提交后仅回显日志文件名，无输出回显（接口设计如此）。
+ */
+@Composable
+private fun ScriptConfirmDialog(
+    script: String,
+    onScriptChange: (String) -> Unit,
+    isSending: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.terminal_script_dialog_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.terminal_script_dialog_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = script,
+                    onValueChange = onScriptChange,
+                    label = { Text(stringResource(R.string.terminal_script_label)) },
+                    minLines = 6,
+                    maxLines = 14,
+                    enabled = !isSending,
+                    shape = MaterialTheme.shapes.medium,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isSending && script.isNotBlank(),
+            ) { Text(stringResource(R.string.terminal_script_submit)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 /** 单条终端记录：命令行（$ 前缀）+ 输出 + 退出码。 */
@@ -197,7 +283,15 @@ private fun TerminalLineItem(
             color = MaterialTheme.colorScheme.primary,
         )
         val output = line.output
-        if (line.usageHint) {
+        if (line.script && !line.isError) {
+            // 异步脚本提交成功：回显服务端返回的日志文件名（无输出回显，接口设计如此）。
+            Text(
+                text = stringResource(R.string.terminal_script_submitted_format, output.orEmpty()),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (line.usageHint) {
             Text(
                 text = stringResource(R.string.terminal_cd_usage),
                 style = MaterialTheme.typography.bodySmall,
@@ -259,6 +353,7 @@ private fun TerminalPreview() {
                         ),
                 ),
             onSubmit = {},
+            onSubmitScript = {},
             onBack = {},
         )
     }

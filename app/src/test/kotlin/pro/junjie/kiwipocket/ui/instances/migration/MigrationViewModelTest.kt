@@ -144,6 +144,8 @@ class MigrationViewModelTest {
         override suspend fun execShellCommand(instanceId: Long, command: String): ShellExecResult = error("unused")
 
         override suspend fun shellCd(instanceId: Long, currentDir: String, newDir: String): String = error("unused")
+
+        override suspend fun shellScriptExec(instanceId: Long, script: String): String = error("unused")
     }
 
     private val sampleInfo =

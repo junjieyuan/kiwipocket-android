@@ -131,6 +131,8 @@ class DefaultVpsControlRepositoryTest {
         var basicShellCdCalls = 0
         var lastCdCurrentDir: String? = null
         var lastCdNewDir: String? = null
+        var shellScriptExecCalls = 0
+        var lastScript: String? = null
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -162,6 +164,7 @@ class DefaultVpsControlRepositoryTest {
         var cloneResponse: String? = """{"error":0}"""
         var shellExecResponse: String? = """{"error":0,"message":"ok"}"""
         var shellCdResponse: String? = """{"error":0,"pwd":"/root"}"""
+        var shellScriptResponse: String? = """{"error":0,"log":"shell-script.log"}"""
         var actionResponse: String? = """{"error":0}"""
 
         private fun record(veid: String, apiKey: String) {
@@ -487,6 +490,17 @@ class DefaultVpsControlRepositoryTest {
             lastCdNewDir = newDir
             record(veid, apiKey)
             return respond(shellCdResponse)
+        }
+
+        override suspend fun shellScriptExec(
+            veid: String,
+            apiKey: String,
+            script: String,
+        ): ResponseBody {
+            shellScriptExecCalls++
+            lastScript = script
+            record(veid, apiKey)
+            return respond(shellScriptResponse)
         }
     }
 
@@ -1429,6 +1443,34 @@ class DefaultVpsControlRepositoryTest {
             assertEquals("/var/log", api.lastCdNewDir)
             assertEquals("/var/log", pwd)
         }
+
+    @Test
+    fun `shellScriptExec 透传脚本并返回日志文件名`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    shellScriptResponse = """{"error":0,"log":"shell-script-8f3a1c.log"}"""
+                }
+            val log = repository(api = api).shellScriptExec(instanceId = 1, script = "apt update")
+            assertEquals(1, api.shellScriptExecCalls)
+            assertEquals("apt update", api.lastScript)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals("shell-script-8f3a1c.log", log)
+        }
+
+    @Test
+    fun `shellScriptExec 服务端报错或缺少 log 时抛出异常`() {
+        val errorApi =
+            FakeKiwiVmApi().apply { shellScriptResponse = """{"error":257,"message":"busy"}""" }
+        val (_, e) = runAndCatch { repository(api = errorApi).shellScriptExec(instanceId = 1, script = "x") }
+        assertTrue(e is KiwiVmException)
+        assertEquals(257, (e as KiwiVmException).errorCode)
+
+        val noLogApi = FakeKiwiVmApi().apply { shellScriptResponse = """{"error":0}""" }
+        val (_, e2) = runAndCatch { repository(api = noLogApi).shellScriptExec(instanceId = 1, script = "x") }
+        assertTrue(e2 is KiwiVmException)
+        assertTrue(e2!!.message!!.contains("日志文件名"))
+    }
 
     @Test
     fun `shellCd 服务端报错或缺少 pwd 时抛出异常`() {

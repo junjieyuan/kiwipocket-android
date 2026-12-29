@@ -22,6 +22,8 @@ data class TerminalLine(
     val isError: Boolean = false,
     /** cd 缺参数时的用法提示行（非服务端输出）。 */
     val usageHint: Boolean = false,
+    /** shellScript/exec 提交行：output 为服务端返回的日志文件名（异步执行，无输出回显）。 */
+    val script: Boolean = false,
 )
 
 data class TerminalUiState(
@@ -53,6 +55,26 @@ class TerminalViewModel @Inject constructor(
         if (instanceId == id) return
         instanceId = id
         _uiState.value = TerminalUiState()
+    }
+
+    /**
+     * 提交 Shell 脚本（shellScript/exec，异步 fire-and-forget）。
+     *
+     * 接口设计上不提供输出读取途径，仅将服务端返回的日志文件名追加到历史。
+     */
+    fun submitScript(script: String) {
+        if (script.isBlank() || instanceId == 0L || _uiState.value.isSending) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSending = true) }
+            try {
+                val log = vpsControlRepository.shellScriptExec(instanceId, script)
+                appendLine(command = script, output = log, exitCode = 0, script = true)
+            } catch (e: KiwiVmException) {
+                appendLine(command = script, output = e.message, exitCode = null, isError = true, script = true)
+            } finally {
+                _uiState.update { it.copy(isSending = false) }
+            }
+        }
     }
 
     /** 提交一条命令；空命令与请求进行中时忽略。 */
@@ -108,6 +130,7 @@ class TerminalViewModel @Inject constructor(
         exitCode: Int?,
         isError: Boolean = false,
         usageHint: Boolean = false,
+        script: Boolean = false,
     ) {
         _uiState.update { state ->
             state.copy(
@@ -121,6 +144,7 @@ class TerminalViewModel @Inject constructor(
                             exitCode = exitCode,
                             isError = isError,
                             usageHint = usageHint,
+                            script = script,
                         ),
             )
         }

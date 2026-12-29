@@ -31,6 +31,12 @@
     <string name="terminal_send">发送</string>
     <string name="terminal_cd_usage">用法：cd &lt;目录&gt;</string>
     <string name="terminal_exit_code_format">（退出码：%1$d）</string>
+    <string name="terminal_run_script">运行脚本</string>
+    <string name="terminal_script_dialog_title">运行脚本（异步）</string>
+    <string name="terminal_script_dialog_hint">脚本将在 VPS 上异步执行，提交后立即返回；该接口不提供输出回显，仅返回日志文件名</string>
+    <string name="terminal_script_label">脚本内容</string>
+    <string name="terminal_script_submit">提交</string>
+    <string name="terminal_script_submitted_format">脚本已提交（异步执行），日志文件：%1$s</string>
     <string name="terminal_no_output">（无输出）</string>
     <string name="detail_iso_subtitle">挂载或卸载启动镜像</string>
     <string name="detail_notifications_subtitle">邮件通知偏好开关</string>

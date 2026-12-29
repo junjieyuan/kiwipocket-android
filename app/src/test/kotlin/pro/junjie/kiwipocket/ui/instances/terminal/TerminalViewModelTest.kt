@@ -42,10 +42,13 @@ class TerminalViewModelTest {
         val execError: KiwiVmException? = null,
         val cdPwd: String = "/root",
         val cdError: KiwiVmException? = null,
+        val scriptLog: String = "shell-script.log",
+        val scriptError: KiwiVmException? = null,
     ) : VpsControlRepository {
         var lastCommand: String? = null
         var lastCdCurrentDir: String? = null
         var lastCdNewDir: String? = null
+        var lastScript: String? = null
 
         override suspend fun execShellCommand(instanceId: Long, command: String): ShellExecResult {
             lastCommand = command
@@ -58,6 +61,12 @@ class TerminalViewModelTest {
             lastCdNewDir = newDir
             cdError?.let { throw it }
             return cdPwd
+        }
+
+        override suspend fun shellScriptExec(instanceId: Long, script: String): String {
+            lastScript = script
+            scriptError?.let { throw it }
+            return scriptLog
         }
 
         override suspend fun fetchMigrationLocations(instanceId: Long): MigrationInfo = error("unused")
@@ -248,6 +257,47 @@ class TerminalViewModelTest {
             vm.bind(1)
             vm.submit("   ")
             assertNull(repo.lastCommand)
+            assertTrue(vm.uiState.value.lines.isEmpty())
+        }
+
+    @Test
+    fun `脚本提交成功时追加脚本行并回显日志文件名`() =
+        runTest {
+            val repo = FakeVpsControlRepository(scriptLog = "shell-script-8f3a1c.log")
+            val vm = TerminalViewModel(repo)
+            vm.bind(1)
+            vm.submitScript("apt update\napt upgrade -y")
+            assertEquals("apt update\napt upgrade -y", repo.lastScript)
+            val line = vm.uiState.value.lines.single()
+            assertTrue(line.script)
+            assertEquals("shell-script-8f3a1c.log", line.output)
+            assertEquals(0, line.exitCode)
+            assertFalse(line.isError)
+            assertFalse(vm.uiState.value.isSending)
+        }
+
+    @Test
+    fun `脚本提交失败时以错误行展示`() =
+        runTest {
+            val repo = FakeVpsControlRepository(scriptError = KiwiVmException(null, "网络请求失败，请检查连接"))
+            val vm = TerminalViewModel(repo)
+            vm.bind(1)
+            vm.submitScript("echo hi")
+            val line = vm.uiState.value.lines.single()
+            assertTrue(line.script)
+            assertTrue(line.isError)
+            assertEquals("网络请求失败，请检查连接", line.output)
+            assertFalse(vm.uiState.value.isSending)
+        }
+
+    @Test
+    fun `空白脚本与请求进行中时忽略提交`() =
+        runTest {
+            val repo = FakeVpsControlRepository()
+            val vm = TerminalViewModel(repo)
+            vm.bind(1)
+            vm.submitScript("   \n  ")
+            assertNull(repo.lastScript)
             assertTrue(vm.uiState.value.lines.isEmpty())
         }
 

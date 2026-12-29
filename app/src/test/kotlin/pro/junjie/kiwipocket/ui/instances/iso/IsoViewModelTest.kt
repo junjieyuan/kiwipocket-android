@@ -60,6 +60,8 @@ class IsoViewModelTest {
 
         override suspend fun shellCd(instanceId: Long, currentDir: String, newDir: String): String = error("unused")
 
+        override suspend fun shellScriptExec(instanceId: Long, script: String): String = error("unused")
+
         override suspend fun fetchSnapshots(instanceId: Long): List<Snapshot> = error("unused")
 
         override suspend fun createSnapshot(instanceId: Long, description: String?) = error("unused")

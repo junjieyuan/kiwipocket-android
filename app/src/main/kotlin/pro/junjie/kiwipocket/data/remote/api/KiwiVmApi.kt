@@ -447,6 +447,20 @@ interface KiwiVmApi {
         @Field("command") command: String,
     ): ResponseBody
 
+    /**
+     * 在 VPS 上执行 Shell 脚本（shellScript/exec，**异步**）。
+     *
+     * fire-and-forget 接口：提交后立即返回（`log` 为输出日志文件名），
+     * 设计上不提供输出读取途径，适用于无需回显结果的一次性任务。
+     */
+    @FormUrlEncoded
+    @POST("v1/shellScript/exec")
+    suspend fun shellScriptExec(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("script") script: String,
+    ): ResponseBody
+
     /** 切换 Shell 工作目录（basicShell/cd），返回切换后的工作目录 pwd。 */
     @FormUrlEncoded
     @POST("v1/basicShell/cd")

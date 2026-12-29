@@ -321,10 +321,14 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 |---|---|---|
 | `basicShell/cd` | `currentDir`, `newDir` | `pwd`（切换后的工作目录） |
 | `basicShell/exec` | `command` | `error`（**命令退出码**，非 API 错误码）、`message`（控制台输出） |
-| `shellScript/exec` | `script` | `log`（输出日志文件名，异步执行；无文档化的输出读取接口） |
+| `shellScript/exec` | `script` | `log`（输出日志文件名，异步执行；**设计即 fire-and-forget**，官方不提供输出读取途径） |
 
 > 注意：`basicShell/exec` 的 `error` 是命令退出码（如 `ls /nonexistent` 返回 2），
 > 属正常执行结果，解析时不得按 API 错误码抛异常。
+>
+> `shellScript/exec` 为设计上的 fire-and-forget 接口：脚本在 VPS 内异步执行，
+> 提交后立即返回日志文件名；官方面板与主流第三方客户端（strahe/bwh、x-cmd 等）
+> 均不读取输出，属接口设计如此而非文档缺失。
 
 ## 本项目接入状态
 
@@ -343,4 +347,4 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `migrate/getLocations` / `migrate/start` | ✅ 已接入（迁移页；启动前二次确认，descriptions/倍率兼容对象与数组形态） |
 | `iso/mount` / `iso/unmount` | ✅ 已接入（ISO 镜像页；无列表接口，镜像路径由用户输入） |
 | `cloneFromExternalServer` | ✅ 已接入（迁移页「从外部服务器克隆」区，仅 OVZ 实例展示；启动前二次确认；root 密码仅经表单字段提交并脱敏，不持久化） |
-| 基础 Shell | ✅ 已接入（终端页命令控制台：`basicShell/exec` 单条命令执行 + `basicShell/cd` 目录切换；`shellScript/exec` 未接入——异步执行且无文档化的输出读取接口） |
+| 基础 Shell | ✅ 已接入（终端页：`basicShell/exec` 单条命令执行 + `basicShell/cd` 目录切换 + `shellScript/exec` 异步脚本提交（fire-and-forget，仅回显日志文件名）） |
