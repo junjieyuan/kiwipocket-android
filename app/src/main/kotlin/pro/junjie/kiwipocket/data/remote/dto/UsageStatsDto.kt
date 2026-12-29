@@ -33,8 +33,8 @@ data class RawUsageStatDto(
 /**
  * getAuditLog 的响应 DTO（对应 KiwiVM 面板 Audit Log）。
  *
- * 不同第三方实现报告的数组键名不一致（`log` / `audit_log`），
- * 此处同时解析两个键，由仓库层取非空者。
+ * 数组键名存在多种形态：线上实测（2026-12）为 `log_entries`，
+ * 早期第三方实现报告 `log` / `audit_log`；此处三者同时解析，由 mapper 取首个非空者。
  */
 @Serializable
 data class AuditLogDto(
@@ -42,19 +42,28 @@ data class AuditLogDto(
     @SerialName("message") override val message: String? = null,
     @SerialName("log") val log: List<AuditLogEntryDto> = emptyList(),
     @SerialName("audit_log") val auditLog: List<AuditLogEntryDto> = emptyList(),
+    /** 线上实测（2026-12）的真实数组键。 */
+    @SerialName("log_entries") val logEntries: List<AuditLogEntryDto> = emptyList(),
 ) : KiwiVmResponse
 
 /**
  * 单条审计记录。
  *
- * 各实现报告的描述字段不一致（`details` / `description`），全部解析、由仓库层归一。
+ * 线上实测（2026-12）形态：`{"timestamp": int, "requestor_ipv4": uint32,
+ * "type": int, "summary": str}`；早期实现报告 `ip`（字符串）/ `details` /
+ * `description` / `type`（字符串）。各形态全部解析，由 mapper 归一。
  */
 @Serializable
 data class AuditLogEntryDto(
     /** UNIX 秒时间戳。 */
     @SerialName("timestamp") val timestamp: Long? = null,
+    /** 事件类型：线上为数字码（如 111 / 33），早期实现为字符串（power 等）；lenient 模式均归一为字符串。 */
     @SerialName("type") val type: String? = null,
     @SerialName("ip") val ip: String? = null,
+    /** 线上实测的操作者 IP：uint32 整数（0 表示系统操作）；由 mapper 转为点分十进制。 */
+    @SerialName("requestor_ipv4") val requestorIpv4: Long? = null,
     @SerialName("details") val details: String? = null,
     @SerialName("description") val description: String? = null,
+    /** 线上实测的描述字段。 */
+    @SerialName("summary") val summary: String? = null,
 )

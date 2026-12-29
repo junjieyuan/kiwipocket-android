@@ -188,15 +188,15 @@ class MockKiwiVmInterceptor @Inject constructor(
         return """{"error":0,"vm_type":"kvm","data":[$points]}"""
     }
 
-    /** getAuditLog 演示响应（使用 log 键，与 Swift 客户端核实的结构一致）。 */
+    /** getAuditLog 演示响应（使用线上核实的 log_entries / requestor_ipv4 / summary 形态，2026-12）。 */
     private fun auditLogJson(): String =
         """
         {
           "error": 0,
-          "log": [
-            {"timestamp": 1767222000, "type": "power", "ip": "198.51.100.100", "details": "Instance restarted via KiwiVM"},
-            {"timestamp": 1767139200, "type": "reinstall", "details": "OS reinstalled: debian-12"},
-            {"timestamp": 1767052800, "type": "power", "ip": "198.51.100.100", "details": "Instance started via KiwiVM"}
+          "log_entries": [
+            {"timestamp": 1767222000, "type": 111, "requestor_ipv4": 3325256804, "summary": "Control panel: successful login"},
+            {"timestamp": 1767139200, "type": 33, "requestor_ipv4": 0, "summary": "API: instance restarted via KiwiVM"},
+            {"timestamp": 1767052800, "type": 111, "requestor_ipv4": 3325256804, "summary": "Control panel: successful login with 2FA [new browser]"}
           ]
         }
         """.trimIndent()
