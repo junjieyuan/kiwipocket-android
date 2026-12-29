@@ -65,6 +65,9 @@ class MockKiwiVmInterceptor @Inject constructor(
                 path.endsWith("cloneFromExternalServer") -> """{"error":0,"message":"OK (mock)"}"""
                 path.endsWith("iso/mount") || path.endsWith("iso/unmount") ->
                     """{"error":0,"message":"OK (mock)"}"""
+                path.endsWith("basicShell/exec") ->
+                    """{"error":0,"message":"demo output (mock): command executed"}"""
+                path.endsWith("basicShell/cd") -> """{"error":0,"pwd":"/root"}"""
                 path.endsWith("/start") || path.endsWith("/stop") || path.endsWith("/restart") ||
                     path.endsWith("/kill") -> """{"error":0,"message":"OK (mock)"}"""
                 else -> """{"error":1,"message":"Unknown mock endpoint: $path"}"""

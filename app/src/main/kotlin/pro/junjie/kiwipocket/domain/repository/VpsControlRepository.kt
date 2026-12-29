@@ -13,6 +13,7 @@ import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.SuspensionDetails
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.ShellExecResult
 import pro.junjie.kiwipocket.domain.model.Snapshot
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
@@ -195,4 +196,21 @@ interface VpsControlRepository {
 
     /** 移除启动镜像，恢复从主存储启动。 */
     suspend fun unmountIso(instanceId: Long)
+
+    // ---------- 以下为基础 Shell 接口 ----------
+
+    /**
+     * 执行单条命令（basicShell/exec）。
+     *
+     * 单条命令同步执行，无会话与交互式 TTY；响应 `error` 为命令退出码而非
+     * API 错误码，故非 0 退出码**不抛异常**，原样通过 [ShellExecResult] 返回供 UI 展示。
+     */
+    suspend fun execShellCommand(instanceId: Long, command: String): ShellExecResult
+
+    /**
+     * 切换 Shell 工作目录（basicShell/cd），返回切换后的工作目录（pwd）。
+     *
+     * @param currentDir 当前记录的工作目录；未知时传空串，由服务端按默认目录处理。
+     */
+    suspend fun shellCd(instanceId: Long, currentDir: String, newDir: String): String
 }

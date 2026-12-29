@@ -18,6 +18,7 @@ import pro.junjie.kiwipocket.ui.instances.network.NetworkScreen
 import pro.junjie.kiwipocket.ui.instances.reinstall.ReinstallScreen
 import pro.junjie.kiwipocket.ui.instances.snapshots.SnapshotsScreen
 import pro.junjie.kiwipocket.ui.instances.stats.StatsScreen
+import pro.junjie.kiwipocket.ui.instances.terminal.TerminalScreen
 
 @Composable
 fun MainNavigation() {
@@ -57,6 +58,7 @@ fun MainNavigation() {
                         onNotificationsClick = { backStack.add(Notifications(key.instanceId)) },
                         onMigrationClick = { backStack.add(Migration(key.instanceId)) },
                         onIsoClick = { backStack.add(Iso(key.instanceId)) },
+                        onTerminalClick = { backStack.add(Terminal(key.instanceId)) },
                     )
                 }
                 entry<AddInstance> {
@@ -118,6 +120,12 @@ fun MainNavigation() {
                 }
                 entry<Iso> { key ->
                     IsoScreen(
+                        instanceId = key.instanceId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Terminal> { key ->
+                    TerminalScreen(
                         instanceId = key.instanceId,
                         onBack = { backStack.removeLastOrNull() },
                     )

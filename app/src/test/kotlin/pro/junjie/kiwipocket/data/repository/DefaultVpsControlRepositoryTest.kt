@@ -126,6 +126,11 @@ class DefaultVpsControlRepositoryTest {
         var isoMountCalls = 0
         var isoUnmountCalls = 0
         var lastIso: String? = null
+        var basicShellExecCalls = 0
+        var lastShellCommand: String? = null
+        var basicShellCdCalls = 0
+        var lastCdCurrentDir: String? = null
+        var lastCdNewDir: String? = null
 
         var serviceInfoResponse: String? = "{}"
         var liveServiceInfoResponse: String? = "{}"
@@ -155,6 +160,8 @@ class DefaultVpsControlRepositoryTest {
         var migrationLocationsResponse: String? = "{}"
         var migrateStartResponse: String? = """{"error":0}"""
         var cloneResponse: String? = """{"error":0}"""
+        var shellExecResponse: String? = """{"error":0,"message":"ok"}"""
+        var shellCdResponse: String? = """{"error":0,"pwd":"/root"}"""
         var actionResponse: String? = """{"error":0}"""
 
         private fun record(veid: String, apiKey: String) {
@@ -456,6 +463,30 @@ class DefaultVpsControlRepositoryTest {
             isoUnmountCalls++
             record(veid, apiKey)
             return respond(actionResponse)
+        }
+
+        override suspend fun basicShellExec(
+            veid: String,
+            apiKey: String,
+            command: String,
+        ): ResponseBody {
+            basicShellExecCalls++
+            lastShellCommand = command
+            record(veid, apiKey)
+            return respond(shellExecResponse)
+        }
+
+        override suspend fun basicShellCd(
+            veid: String,
+            apiKey: String,
+            currentDir: String,
+            newDir: String,
+        ): ResponseBody {
+            basicShellCdCalls++
+            lastCdCurrentDir = currentDir
+            lastCdNewDir = newDir
+            record(veid, apiKey)
+            return respond(shellCdResponse)
         }
     }
 
@@ -1369,6 +1400,48 @@ class DefaultVpsControlRepositoryTest {
             }
         assertTrue(e is KiwiVmException)
         assertEquals(300, (e as KiwiVmException).errorCode)
+    }
+
+    @Test
+    fun `execShellCommand 透传命令并原样返回退出码不抛异常`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply {
+                    // error 为命令退出码（非 0 也属正常结果），不得按 API 错误处理
+                    shellExecResponse = """{"error":2,"message":"ls: cannot access '/x'"}"""
+                }
+            val result = repository(api = api).execShellCommand(instanceId = 1, command = "ls /x")
+            assertEquals(1, api.basicShellExecCalls)
+            assertEquals("ls /x", api.lastShellCommand)
+            assertEquals("1234567", api.lastVeid)
+            assertEquals(2, result.exitCode)
+            assertEquals("ls: cannot access '/x'", result.output)
+        }
+
+    @Test
+    fun `shellCd 透传目录参数并返回 pwd`() =
+        runTest {
+            val api =
+                FakeKiwiVmApi().apply { shellCdResponse = """{"error":0,"pwd":"/var/log"}""" }
+            val pwd = repository(api = api).shellCd(instanceId = 1, currentDir = "/root", newDir = "/var/log")
+            assertEquals(1, api.basicShellCdCalls)
+            assertEquals("/root", api.lastCdCurrentDir)
+            assertEquals("/var/log", api.lastCdNewDir)
+            assertEquals("/var/log", pwd)
+        }
+
+    @Test
+    fun `shellCd 服务端报错或缺少 pwd 时抛出异常`() {
+        val errorApi =
+            FakeKiwiVmApi().apply { shellCdResponse = """{"error":1,"message":"No such file or directory"}""" }
+        val (_, e) = runAndCatch { repository(api = errorApi).shellCd(instanceId = 1, currentDir = "", newDir = "/x") }
+        assertTrue(e is KiwiVmException)
+        assertEquals(1, (e as KiwiVmException).errorCode)
+
+        val noPwdApi = FakeKiwiVmApi().apply { shellCdResponse = """{"error":0}""" }
+        val (_, e2) = runAndCatch { repository(api = noPwdApi).shellCd(instanceId = 1, currentDir = "", newDir = "/x") }
+        assertTrue(e2 is KiwiVmException)
+        assertTrue(e2!!.message!!.contains("pwd"))
     }
 
     @Test

@@ -793,6 +793,42 @@ object KiwiIcons {
         }
     }
 
+    /** 终端（Terminal） */
+    val Terminal: ImageVector by lazy {
+        materialVector("Terminal") {
+            moveTo(20f, 4f)
+            horizontalLineTo(4f)
+            curveTo(2.9f, 4f, 2f, 4.9f, 2f, 6f)
+            verticalLineTo(18f)
+            curveTo(2f, 19.1f, 2.9f, 20f, 4f, 20f)
+            horizontalLineTo(20f)
+            curveTo(21.1f, 20f, 22f, 19.1f, 22f, 18f)
+            verticalLineTo(6f)
+            curveTo(22f, 4.9f, 21.1f, 4f, 20f, 4f)
+            close()
+            moveTo(20f, 18f)
+            horizontalLineTo(4f)
+            verticalLineTo(8f)
+            horizontalLineTo(20f)
+            verticalLineTo(18f)
+            close()
+            moveTo(18f, 17f)
+            horizontalLineTo(12f)
+            verticalLineTo(15f)
+            horizontalLineTo(18f)
+            verticalLineTo(17f)
+            close()
+            moveTo(7.5f, 17f)
+            lineTo(6.09f, 15.59f)
+            lineTo(8.67f, 13f)
+            lineTo(6.08f, 10.41f)
+            lineTo(7.5f, 9f)
+            lineTo(11.5f, 13f)
+            lineTo(7.5f, 17f)
+            close()
+        }
+    }
+
     /** 位置（Place） */
     val Location: ImageVector by lazy {
         materialVector("Location") {

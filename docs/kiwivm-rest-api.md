@@ -307,13 +307,24 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 - 状态键为 `is_enabled`（0/1）；`s_value` / `changed_timestamp` 当前无 UI 用途，未映射。
 - 早期文档 / 其他实现报告的扁平数组形态（`preference_id` / `name` / `state` 等）mapper 仍兼容。
 
-## 基础 Shell（构建网页终端用，本项目未使用）
+## 基础 Shell（普通 REST 接口，用于构建命令控制台）
+
+> 这组接口与其他 KiwiVM API 无异，是普通 REST 端点（`veid` + `api_key`，POST 表单），
+> 任何客户端均可调用；「构建网页终端用」仅指其原始设计用途（官方 KiwiVM 面板的
+> 网页终端组件基于它实现），并非仅限网页调用。
+>
+> 形态限制（决定体验上限）：**单条命令同步执行**，无会话、无交互式 TTY、
+> 无流式输出。适合 `ls` / `df` / `apt` 等一次性命令的控制台，不适合 `vim` / `top`
+> 等交互式程序；完整终端体验需走 VPS 自身的 SSH（超出 KiwiVM API 范围）。
 
 | 调用 | 参数 | 返回 |
 |---|---|---|
-| `basicShell/cd` | `currentDir`, `newDir` | `pwd` |
-| `basicShell/exec` | `command` | `error`（退出码）、`message`（控制台输出） |
-| `shellScript/exec` | `script` | `log`（输出日志文件名，异步执行） |
+| `basicShell/cd` | `currentDir`, `newDir` | `pwd`（切换后的工作目录） |
+| `basicShell/exec` | `command` | `error`（**命令退出码**，非 API 错误码）、`message`（控制台输出） |
+| `shellScript/exec` | `script` | `log`（输出日志文件名，异步执行；无文档化的输出读取接口） |
+
+> 注意：`basicShell/exec` 的 `error` 是命令退出码（如 `ls /nonexistent` 返回 2），
+> 属正常执行结果，解析时不得按 API 错误码抛异常。
 
 ## 本项目接入状态
 
@@ -332,4 +343,4 @@ curl -X POST "https://api.64clouds.com/v1/getServiceInfo" \
 | `migrate/getLocations` / `migrate/start` | ✅ 已接入（迁移页；启动前二次确认，descriptions/倍率兼容对象与数组形态） |
 | `iso/mount` / `iso/unmount` | ✅ 已接入（ISO 镜像页；无列表接口，镜像路径由用户输入） |
 | `cloneFromExternalServer` | ✅ 已接入（迁移页「从外部服务器克隆」区，仅 OVZ 实例展示；启动前二次确认；root 密码仅经表单字段提交并脱敏，不持久化） |
-| 基础 Shell | ❌ 未接入（网页终端用，本项目未使用） |
+| 基础 Shell | ✅ 已接入（终端页命令控制台：`basicShell/exec` 单条命令执行 + `basicShell/cd` 目录切换；`shellScript/exec` 未接入——异步执行且无文档化的输出读取接口） |

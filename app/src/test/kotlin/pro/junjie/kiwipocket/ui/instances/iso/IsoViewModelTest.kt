@@ -25,6 +25,7 @@ import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.RateLimitStatus
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
+import pro.junjie.kiwipocket.domain.model.ShellExecResult
 import pro.junjie.kiwipocket.domain.model.Snapshot
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.SuspensionDetails
@@ -54,6 +55,10 @@ class IsoViewModelTest {
         }
 
         override suspend fun cloneFromExternalServer(instanceId: Long, ip: String, sshPort: Int, rootPassword: String) = error("unused")
+
+        override suspend fun execShellCommand(instanceId: Long, command: String): ShellExecResult = error("unused")
+
+        override suspend fun shellCd(instanceId: Long, currentDir: String, newDir: String): String = error("unused")
 
         override suspend fun fetchSnapshots(instanceId: Long): List<Snapshot> = error("unused")
 

@@ -429,4 +429,31 @@ interface KiwiVmApi {
         @Field("veid") veid: String,
         @Field("api_key") apiKey: String,
     ): ResponseBody
+
+    // ---------- 以下为基础 Shell 接口 ----------
+
+    /**
+     * 执行单条命令（basicShell/exec）。
+     *
+     * 该接口为普通 REST 端点（并非网页专用），但形态上仅支持单条命令：
+     * 无会话、无交互式 TTY、无流式输出。响应 `error` 为命令退出码，
+     * `message` 为控制台输出。
+     */
+    @FormUrlEncoded
+    @POST("v1/basicShell/exec")
+    suspend fun basicShellExec(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("command") command: String,
+    ): ResponseBody
+
+    /** 切换 Shell 工作目录（basicShell/cd），返回切换后的工作目录 pwd。 */
+    @FormUrlEncoded
+    @POST("v1/basicShell/cd")
+    suspend fun basicShellCd(
+        @Field("veid") veid: String,
+        @Field("api_key") apiKey: String,
+        @Field("currentDir") currentDir: String,
+        @Field("newDir") newDir: String,
+    ): ResponseBody
 }

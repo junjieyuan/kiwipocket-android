@@ -104,6 +104,7 @@ fun InstanceDetailScreen(
     onNotificationsClick: () -> Unit = {},
     onMigrationClick: () -> Unit = {},
     onIsoClick: () -> Unit = {},
+    onTerminalClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: InstanceDetailViewModel = hiltViewModel(),
 ) {
@@ -125,6 +126,7 @@ fun InstanceDetailScreen(
         onNotificationsClick = onNotificationsClick,
         onMigrationClick = onMigrationClick,
         onIsoClick = onIsoClick,
+        onTerminalClick = onTerminalClick,
         modifier = modifier,
     )
 }
@@ -147,6 +149,7 @@ internal fun InstanceDetail(
     onNotificationsClick: () -> Unit = {},
     onMigrationClick: () -> Unit = {},
     onIsoClick: () -> Unit = {},
+    onTerminalClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pendingAction by remember { mutableStateOf<PowerAction?>(null) }
@@ -224,6 +227,7 @@ internal fun InstanceDetail(
                             onCredentialsClick = onCredentialsClick,
                             onMigrationClick = onMigrationClick,
                             onIsoClick = onIsoClick,
+                            onTerminalClick = onTerminalClick,
                             onNotificationsClick = onNotificationsClick,
                             onAbuseClick = onAbuseClick,
                             onReinstallClick = onReinstallClick,
@@ -362,6 +366,7 @@ private fun DetailContent(
     onCredentialsClick: () -> Unit,
     onMigrationClick: () -> Unit,
     onIsoClick: () -> Unit,
+    onTerminalClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onAbuseClick: () -> Unit,
     onReinstallClick: () -> Unit,
@@ -400,6 +405,7 @@ private fun DetailContent(
             onCredentialsClick = onCredentialsClick,
             onMigrationClick = onMigrationClick,
             onIsoClick = onIsoClick,
+            onTerminalClick = onTerminalClick,
             onNotificationsClick = onNotificationsClick,
             onAbuseClick = onAbuseClick,
         )
@@ -696,6 +702,7 @@ private fun ManagementGridSection(
     onCredentialsClick: () -> Unit,
     onMigrationClick: () -> Unit,
     onIsoClick: () -> Unit,
+    onTerminalClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onAbuseClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -737,6 +744,12 @@ private fun ManagementGridSection(
                 title = stringResource(R.string.iso_title),
                 subtitle = stringResource(R.string.detail_iso_subtitle),
                 onClick = onIsoClick,
+            ),
+            FeatureTileItem(
+                icon = KiwiIcons.Terminal,
+                title = stringResource(R.string.terminal_title),
+                subtitle = stringResource(R.string.detail_terminal_subtitle),
+                onClick = onTerminalClick,
             ),
             FeatureTileItem(
                 icon = KiwiIcons.Notifications,
