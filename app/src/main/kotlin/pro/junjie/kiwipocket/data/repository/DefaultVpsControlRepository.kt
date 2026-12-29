@@ -37,6 +37,8 @@ import pro.junjie.kiwipocket.data.remote.dto.GetMigrationLocationsDto
 import pro.junjie.kiwipocket.data.remote.dto.GetNotificationPreferencesDto
 import pro.junjie.kiwipocket.data.remote.dto.MigrateStartDto
 import pro.junjie.kiwipocket.data.remote.dto.SetNotificationPreferencesDto
+import pro.junjie.kiwipocket.data.remote.dto.BasicShellCdDto
+import pro.junjie.kiwipocket.data.remote.dto.BasicShellExecDto
 import pro.junjie.kiwipocket.data.remote.dto.GetSshKeysDto
 import pro.junjie.kiwipocket.data.remote.dto.UpdateSshKeysDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
@@ -55,6 +57,7 @@ import pro.junjie.kiwipocket.domain.model.PowerAction
 import pro.junjie.kiwipocket.domain.model.ReinstallResult
 import pro.junjie.kiwipocket.domain.model.ServiceInfo
 import pro.junjie.kiwipocket.domain.model.Snapshot
+import pro.junjie.kiwipocket.domain.model.ShellExecResult
 import pro.junjie.kiwipocket.domain.model.SshKeysInfo
 import pro.junjie.kiwipocket.domain.model.UsageStatPoint
 import pro.junjie.kiwipocket.domain.repository.VpsControlRepository
@@ -516,20 +519,50 @@ class DefaultVpsControlRepository @Inject constructor(
         parseBody(body, IsoActionDto.serializer())
     }
 
+    override suspend fun execShellCommand(instanceId: Long, command: String): ShellExecResult {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.basicShellExec(veid, apiKey, command)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        // 响应 error 为命令退出码而非 API 错误码：不走 parseBody 的错误码校验，
+        // 非 0 退出码原样返回由终端 UI 展示。
+        val dto = decodeBody(body, BasicShellExecDto.serializer())
+        return ShellExecResult(exitCode = dto.exitCode, output = dto.output)
+    }
+
+    override suspend fun shellCd(instanceId: Long, currentDir: String, newDir: String): String {
+        val (veid, apiKey) = requireCredentials(instanceId)
+        val body =
+            try {
+                kiwiVmApi.basicShellCd(veid, apiKey, currentDir, newDir)
+            } catch (e: IOException) {
+                throw KiwiVmException(null, "网络请求失败，请检查连接", e)
+            }
+        val dto = parseBody(body, BasicShellCdDto.serializer())
+        return dto.pwd ?: throw KiwiVmException(dto.error, "服务端未返回 pwd")
+    }
+
+    /** 解析响应体为 DTO；仅解析失败时抛出 [KiwiVmException]，不校验 error 码。 */
+    private fun <T> decodeBody(body: ResponseBody, deserializer: DeserializationStrategy<T>): T {
+        val text = body.use { it.string() }
+        return try {
+            json.decodeFromString(deserializer, text)
+        } catch (e: SerializationException) {
+            // 附上响应体片段便于定位服务端字段漂移；响应体不含凭证，可安全展示
+            throw KiwiVmException(
+                null,
+                "解析服务端响应失败（${deserializer.descriptor.serialName}）：${text.snippetForError()}",
+                e,
+            )
+        }
+    }
+
     /** 解析响应体并校验服务端错误码；解析失败或 error 非 0 时抛出 [KiwiVmException]。 */
     private fun <T : KiwiVmResponse> parseBody(body: ResponseBody, deserializer: DeserializationStrategy<T>): T {
-        val text = body.use { it.string() }
-        val dto =
-            try {
-                json.decodeFromString(deserializer, text)
-            } catch (e: SerializationException) {
-                // 附上响应体片段便于定位服务端字段漂移；响应体不含凭证，可安全展示
-                throw KiwiVmException(
-                    null,
-                    "解析服务端响应失败（${deserializer.descriptor.serialName}）：${text.snippetForError()}",
-                    e,
-                )
-            }
+        val dto = decodeBody(body, deserializer)
         if (dto.error != 0) {
             throw KiwiVmException(dto.error, dto.message)
         }

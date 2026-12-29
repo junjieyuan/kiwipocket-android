@@ -21,6 +21,16 @@
     <string name="detail_credentials_subtitle">SSH keys &amp; root password</string>
     <string name="detail_migration_subtitle">Move to another datacenter</string>
     <string name="detail_iso_subtitle">Mount or unmount boot image</string>
+    <string name="detail_terminal_subtitle">Remote command console</string>
+    <string name="terminal_title">Terminal</string>
+    <string name="terminal_hint">Runs one command per request (no interactive session); use cd to change directory</string>
+    <string name="terminal_current_dir_format">Working directory: %1$s</string>
+    <string name="terminal_input_label">Command</string>
+    <string name="terminal_input_placeholder">Type a command, e.g. ls -la</string>
+    <string name="terminal_send">Send</string>
+    <string name="terminal_cd_usage">Usage: cd &lt;directory&gt;</string>
+    <string name="terminal_exit_code_format">(exit code: %1$d)</string>
+    <string name="terminal_no_output">(no output)</string>
     <string name="detail_notifications_subtitle">Email notification switches</string>
     <string name="detail_abuse_subtitle">Rate limits &amp; policy records</string>
     <string name="detail_traffic_label">Monthly Traffic</string>

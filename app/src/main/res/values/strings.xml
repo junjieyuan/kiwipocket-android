@@ -22,6 +22,16 @@
     <string name="detail_snapshots_subtitle">快照创建、恢复与自动备份</string>
     <string name="detail_credentials_subtitle">SSH 公钥与 Root 密码</string>
     <string name="detail_migration_subtitle">更换机房数据中心</string>
+    <string name="detail_terminal_subtitle">远程命令快捷控制台</string>
+    <string name="terminal_title">终端</string>
+    <string name="terminal_hint">单条命令同步执行（无交互式会话）；cd 可切换目录</string>
+    <string name="terminal_current_dir_format">工作目录：%1$s</string>
+    <string name="terminal_input_label">命令</string>
+    <string name="terminal_input_placeholder">输入命令，如 ls -la</string>
+    <string name="terminal_send">发送</string>
+    <string name="terminal_cd_usage">用法：cd &lt;目录&gt;</string>
+    <string name="terminal_exit_code_format">（退出码：%1$d）</string>
+    <string name="terminal_no_output">（无输出）</string>
     <string name="detail_iso_subtitle">挂载或卸载启动镜像</string>
     <string name="detail_notifications_subtitle">邮件通知偏好开关</string>
     <string name="detail_abuse_subtitle">速率限制与违规处理</string>
