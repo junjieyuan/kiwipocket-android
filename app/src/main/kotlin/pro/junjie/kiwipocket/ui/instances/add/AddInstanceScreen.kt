@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -32,8 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -80,6 +82,10 @@ internal fun AddInstance(
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var apiKeyVisible by rememberSaveable { mutableStateOf(false) }
+    val apiKeyState = rememberTextFieldState()
+    LaunchedEffect(apiKeyState) {
+        snapshotFlow { apiKeyState.text.toString() }.collect(onApiKeyChange)
+    }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -142,9 +148,8 @@ internal fun AddInstance(
                         ),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = uiState.apiKey,
-                    onValueChange = onApiKeyChange,
+                OutlinedSecureTextField(
+                    state = apiKeyState,
                     label = { Text(stringResource(R.string.add_instance_api_key_label)) },
                     leadingIcon = {
                         Icon(imageVector = KiwiIcons.Key, contentDescription = null)
@@ -176,10 +181,9 @@ internal fun AddInstance(
                             ),
                         )
                     },
-                    singleLine = true,
                     shape = MaterialTheme.shapes.medium,
-                    visualTransformation =
-                        if (apiKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    textObfuscationMode =
+                        if (apiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     keyboardOptions =
                         KeyboardOptions(
                             keyboardType = KeyboardType.Password,

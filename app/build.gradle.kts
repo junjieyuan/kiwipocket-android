@@ -19,7 +19,12 @@ val hasReleaseKeystore = releaseKeystoreFile != null && releaseKeystoreFile.exis
 
 android {
   namespace = "pro.junjie.kiwipocket"
-  compileSdk = 37
+  // Compose 1.13 起要求 compileSdk >= 37.1；targetSdk 保持 37 不变。
+  compileSdk {
+    version = release(37) {
+      minorApiLevel = 2
+    }
+  }
   defaultConfig {
     applicationId = "pro.junjie.kiwipocket"
     minSdk = 24

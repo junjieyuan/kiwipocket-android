@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -22,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -42,7 +45,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -297,7 +299,8 @@ private fun CloneSectionCard(
 ) {
     var ip by remember { mutableStateOf("") }
     var sshPort by remember { mutableStateOf("22") }
-    var rootPassword by remember { mutableStateOf("") }
+    val rootPasswordState = rememberTextFieldState()
+    val rootPassword = rootPasswordState.text.toString()
     val port = sshPort.trim().toIntOrNull()
     val isInputValid =
         ip.isNotBlank() && port != null && port in 1..65535 && rootPassword.isNotEmpty()
@@ -336,14 +339,12 @@ private fun CloneSectionCard(
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = rootPassword,
-            onValueChange = { rootPassword = it },
+        OutlinedSecureTextField(
+            state = rootPasswordState,
             label = { Text(stringResource(R.string.clone_password_label)) },
-            singleLine = true,
             enabled = !isActing,
             shape = MaterialTheme.shapes.medium,
-            visualTransformation = PasswordVisualTransformation(),
+            textObfuscationMode = TextObfuscationMode.Hidden,
             keyboardOptions =
                 KeyboardOptions(
                     keyboardType = KeyboardType.Password,
