@@ -1,7 +1,14 @@
 package pro.junjie.kiwipocket.data.remote.interceptor
 
 import kotlinx.serialization.json.Json
+import okhttp3.Authenticator
+import okhttp3.Cache
+import okhttp3.CertificatePinner
 import okhttp3.Connection
+import okhttp3.ConnectionPool
+import okhttp3.CookieJar
+import okhttp3.Dns
+import okhttp3.EventListener
 import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Request
@@ -31,7 +38,13 @@ import pro.junjie.kiwipocket.data.remote.dto.ServiceInfoDto
 import pro.junjie.kiwipocket.data.remote.mapper.toDomain
 import pro.junjie.kiwipocket.domain.model.InstanceStatus
 import pro.junjie.kiwipocket.domain.model.LoadAverage
+import java.net.Proxy
+import java.net.ProxySelector
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.X509TrustManager
 
 /**
  * [MockKiwiVmInterceptor] 测试。
@@ -76,6 +89,72 @@ class MockKiwiVmInterceptorTest {
         override fun writeTimeoutMillis(): Int = 0
 
         override fun withWriteTimeout(timeout: Int, unit: TimeUnit): Interceptor.Chain = this
+
+        // OkHttp 5 新增的 Chain 配置项与读取属性；本测试只验证 request / proceed，
+        // 这些配置均不会被拦截器触达，给出最小实现即可。
+        override val followSslRedirects: Boolean = true
+
+        override val followRedirects: Boolean = true
+
+        override val dns: Dns = Dns.SYSTEM
+
+        override val socketFactory: SocketFactory = SocketFactory.getDefault()
+
+        override val retryOnConnectionFailure: Boolean = true
+
+        override val authenticator: Authenticator = Authenticator.NONE
+
+        override val cookieJar: CookieJar = CookieJar.NO_COOKIES
+
+        override val cache: Cache? = null
+
+        override val proxy: Proxy? = null
+
+        override val proxySelector: ProxySelector = ProxySelector.getDefault()
+
+        override val proxyAuthenticator: Authenticator = Authenticator.NONE
+
+        override val sslSocketFactoryOrNull: SSLSocketFactory? = null
+
+        override val x509TrustManagerOrNull: X509TrustManager? = null
+
+        override val hostnameVerifier: HostnameVerifier =
+            javax.net.ssl.HttpsURLConnection.getDefaultHostnameVerifier()
+
+        override val certificatePinner: CertificatePinner = CertificatePinner.DEFAULT
+
+        override val connectionPool: ConnectionPool = ConnectionPool()
+
+        override val eventListener: EventListener = EventListener.NONE
+
+        override fun withDns(dns: Dns): Interceptor.Chain = this
+
+        override fun withSocketFactory(socketFactory: SocketFactory): Interceptor.Chain = this
+
+        override fun withRetryOnConnectionFailure(retryOnConnectionFailure: Boolean): Interceptor.Chain = this
+
+        override fun withAuthenticator(authenticator: Authenticator): Interceptor.Chain = this
+
+        override fun withCookieJar(cookieJar: CookieJar): Interceptor.Chain = this
+
+        override fun withCache(cache: Cache?): Interceptor.Chain = this
+
+        override fun withProxy(proxy: Proxy?): Interceptor.Chain = this
+
+        override fun withProxySelector(proxySelector: ProxySelector): Interceptor.Chain = this
+
+        override fun withProxyAuthenticator(proxyAuthenticator: Authenticator): Interceptor.Chain = this
+
+        override fun withSslSocketFactory(
+            sslSocketFactory: SSLSocketFactory?,
+            x509TrustManager: X509TrustManager?,
+        ): Interceptor.Chain = this
+
+        override fun withHostnameVerifier(hostnameVerifier: HostnameVerifier): Interceptor.Chain = this
+
+        override fun withCertificatePinner(certificatePinner: CertificatePinner): Interceptor.Chain = this
+
+        override fun withConnectionPool(connectionPool: ConnectionPool): Interceptor.Chain = this
     }
 
     private fun passthroughResponse(): Response =
@@ -101,7 +180,7 @@ class MockKiwiVmInterceptorTest {
         val response = interceptor(enabled = true).intercept(chain)
         assertEquals(200, response.code)
         assertFalse(chain.proceeded)
-        val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
+        val dto = json.decodeFromString<ServiceInfoDto>(response.body.string())
         assertEquals(0, dto.error)
         assertEquals("demo-vps", dto.hostname)
         // 基础 mock 无实时字段
@@ -114,7 +193,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时实时接口响应映射出运行状态与内存`() {
         val chain = chainFor("v1/getLiveServiceInfo", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
+        val dto = json.decodeFromString<ServiceInfoDto>(response.body.string())
         val info = dto.toDomain()
         assertEquals(InstanceStatus.RUNNING, info.status)
         assertEquals(LoadAverage(0.42f, 0.35f, 0.30f), info.loadAverage)
@@ -126,7 +205,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时电源操作返回成功`() {
         val chain = chainFor("v1/restart", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        val dto = json.decodeFromString<PowerActionDto>(response.body.string())
         assertEquals(0, dto.error)
     }
 
@@ -134,7 +213,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时强制关机返回成功`() {
         val chain = chainFor("v1/kill", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        val dto = json.decodeFromString<PowerActionDto>(response.body.string())
         assertEquals(0, dto.error)
     }
 
@@ -142,7 +221,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getAvailableOS 响应可被 DTO 解析`() {
         val chain = chainFor("v1/getAvailableOS", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<AvailableOsDto>(response.body!!.string())
+        val dto = json.decodeFromString<AvailableOsDto>(response.body.string())
         assertEquals(0, dto.error)
         assertEquals("almalinux-10-x86_64", dto.installed)
         assertTrue(dto.templates.contains("debian-12"))
@@ -152,7 +231,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 reinstallOS 响应可被 DTO 解析`() {
         val chain = chainFor("v1/reinstallOS", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<ReinstallOsDto>(response.body!!.string())
+        val dto = json.decodeFromString<ReinstallOsDto>(response.body.string())
         assertEquals(0, dto.error)
         assertEquals("mock-generated-password", dto.rootPassword)
         assertEquals(22, dto.sshPort)
@@ -162,7 +241,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 resetRootPassword 响应可被 DTO 解析`() {
         val chain = chainFor("v1/resetRootPassword", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<ResetRootPasswordDto>(response.body!!.string())
+        val dto = json.decodeFromString<ResetRootPasswordDto>(response.body.string())
         assertEquals(0, dto.error)
         assertEquals("mock-new-password", dto.password)
     }
@@ -171,7 +250,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getSshKeys 响应可被 DTO 解析`() {
         val chain = chainFor("v1/getSshKeys", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<GetSshKeysDto>(response.body!!.string())
+        val dto = json.decodeFromString<GetSshKeysDto>(response.body.string())
         assertEquals(0, dto.error)
         assertEquals("ssh-rsa AAAAB3NzaC1yc2EAAAMockVmKey root@demo-vps", dto.sshKeysPreferred)
         assertNotNull(dto.shortenedSshKeysPreferred)
@@ -181,7 +260,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 updateSshKeys 返回成功`() {
         val chain = chainFor("v1/updateSshKeys", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        val dto = json.decodeFromString<PowerActionDto>(response.body.string())
         assertEquals(0, dto.error)
     }
 
@@ -189,7 +268,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getRawUsageStats 响应可被 DTO 解析且映射出采样点`() {
         val chain = chainFor("v1/getRawUsageStats", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<RawUsageStatsDto>(response.body!!.string())
+        val dto = json.decodeFromString<RawUsageStatsDto>(response.body.string())
         assertEquals(0, dto.error)
         assertEquals("kvm", dto.vmType)
         assertEquals(24, dto.data.size)
@@ -203,7 +282,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getAuditLog 响应可被 DTO 解析且映射出记录`() {
         val chain = chainFor("v1/getAuditLog", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<AuditLogDto>(response.body!!.string())
+        val dto = json.decodeFromString<AuditLogDto>(response.body.string())
         assertEquals(0, dto.error)
         val entries = dto.toDomain()
         assertEquals(3, entries.size)
@@ -220,7 +299,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getSuspensionDetails 响应可被 DTO 解析且映射出记录与证据`() {
         val chain = chainFor("v1/getSuspensionDetails", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<GetSuspensionDetailsDto>(response.body!!.string())
+        val dto = json.decodeFromString<GetSuspensionDetailsDto>(response.body.string())
         assertEquals(0, dto.error)
         val details = dto.toDomain()
         assertEquals(1, details.suspensions.size)
@@ -233,7 +312,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getPolicyViolations 响应可被 DTO 解析且映射出记录`() {
         val chain = chainFor("v1/getPolicyViolations", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<GetPolicyViolationsDto>(response.body!!.string())
+        val dto = json.decodeFromString<GetPolicyViolationsDto>(response.body.string())
         assertEquals(0, dto.error)
         val violations = dto.toDomain()
         assertEquals(1, violations.size)
@@ -245,7 +324,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 getRateLimitStatus 响应可被 DTO 解析`() {
         val chain = chainFor("v1/getRateLimitStatus", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<RateLimitStatusDto>(response.body!!.string())
+        val dto = json.decodeFromString<RateLimitStatusDto>(response.body.string())
         assertEquals(0, dto.error)
         val status = dto.toDomain()
         assertEquals(90L, status.remainingPoints15min)
@@ -257,7 +336,7 @@ class MockKiwiVmInterceptorTest {
         listOf("v1/unsuspend", "v1/resolvePolicyViolation").forEach { path ->
             val chain = chainFor(path, enabled = true)
             val response = interceptor(enabled = true).intercept(chain)
-            val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+            val dto = json.decodeFromString<PowerActionDto>(response.body.string())
             assertEquals(0, dto.error)
         }
     }
@@ -266,7 +345,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时基础服务信息包含网络字段`() {
         val chain = chainFor("v1/getServiceInfo", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<ServiceInfoDto>(response.body!!.string())
+        val dto = json.decodeFromString<ServiceInfoDto>(response.body.string())
         val info = dto.toDomain()
         assertEquals(listOf("10.0.0.2"), info.privateIpAddresses)
         assertEquals(mapOf("198.51.100.100" to "demo-vps.example.com"), info.ptrRecords)
@@ -277,17 +356,17 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时 ipv6 与私有 IP 端点响应可被 DTO 解析`() {
         val ipv6Chain = chainFor("v1/ipv6/add", enabled = true)
         val ipv6Dto =
-            json.decodeFromString<Ipv6AddDto>(interceptor(enabled = true).intercept(ipv6Chain).body!!.string())
+            json.decodeFromString<Ipv6AddDto>(interceptor(enabled = true).intercept(ipv6Chain).body.string())
         assertEquals("2001:db8:1::/64", ipv6Dto.assignedSubnet)
 
         val availableChain = chainFor("v1/privateIp/getAvailableIps", enabled = true)
         val availableDto =
-            json.decodeFromString<PrivateIpAvailableDto>(interceptor(enabled = true).intercept(availableChain).body!!.string())
+            json.decodeFromString<PrivateIpAvailableDto>(interceptor(enabled = true).intercept(availableChain).body.string())
         assertEquals(listOf("10.0.0.3", "10.0.0.4", "10.0.0.5"), availableDto.availableIps)
 
         val assignChain = chainFor("v1/privateIp/assign", enabled = true)
         val assignDto =
-            json.decodeFromString<PrivateIpAssignDto>(interceptor(enabled = true).intercept(assignChain).body!!.string())
+            json.decodeFromString<PrivateIpAssignDto>(interceptor(enabled = true).intercept(assignChain).body.string())
         assertEquals(listOf("10.0.0.3"), assignDto.assignedIps)
     }
 
@@ -301,7 +380,7 @@ class MockKiwiVmInterceptorTest {
         ).forEach { path ->
             val chain = chainFor(path, enabled = true)
             val response = interceptor(enabled = true).intercept(chain)
-            val dto = json.decodeFromString<NetworkActionDto>(response.body!!.string())
+            val dto = json.decodeFromString<NetworkActionDto>(response.body.string())
             assertEquals(0, dto.error)
         }
     }
@@ -310,7 +389,7 @@ class MockKiwiVmInterceptorTest {
     fun `mock 开启时未知端点返回错误码`() {
         val chain = chainFor("v1/unknownEndpoint", enabled = true)
         val response = interceptor(enabled = true).intercept(chain)
-        val dto = json.decodeFromString<PowerActionDto>(response.body!!.string())
+        val dto = json.decodeFromString<PowerActionDto>(response.body.string())
         assertEquals(1, dto.error)
         assertTrue(dto.message!!.contains("Unknown mock endpoint"))
     }
@@ -320,6 +399,6 @@ class MockKiwiVmInterceptorTest {
         val chain = chainFor("v1/getServiceInfo", enabled = false)
         val response = interceptor(enabled = false).intercept(chain)
         assertTrue(chain.proceeded)
-        assertEquals("real-server-body", response.body!!.string())
+        assertEquals("real-server-body", response.body.string())
     }
 }
